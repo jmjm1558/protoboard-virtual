@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Protoboard virtual</title>
 <meta name="description" content="Protoboard en el navegador para montar circuitos hueco por hueco y verificarlos antes de energizar. Creada e ideada por Juan Jiménez.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script src="src/boot.js"></script>
@@ -19,7 +20,7 @@
  <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5" class="lg-b"/><g class="lg-h"><rect x="5" y="5" width="3" height="3" rx=".6"/><rect x="9.5" y="5" width="3" height="3" rx=".6"/><rect x="14" y="5" width="3" height="3" rx=".6"/><rect x="5" y="14" width="3" height="3" rx=".6"/><rect x="9.5" y="14" width="3" height="3" rx=".6"/><rect x="14" y="14" width="3" height="3" rx=".6"/></g></svg><span class="bname">Protoboard virtual</span></div>
  <nav class="tabs" id="tabs" role="tablist" aria-label="Montajes abiertos"></nav>
  <div class="hacts">
-  <button class="chkpill" id="chkpill" hidden title="Ver el chequeo contra el esquema"><span class="cdot"></span><span id="chkpt"></span></button>
+  <button class="chkpill" id="chkpill" hidden title="Ver el chequeo contra el esquema"><span class="cdot"></span><span class="hide-s">Chequeo</span><span id="chkpt"></span></button>
   <details class="pop" id="exs"><summary class="btn">Ejemplos<svg class="i sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="popc exl">
    <p class="mute small">Se abren en una pestaña nueva, bien armados.</p>
    <button id="ex1">Punto 1: seguidor con LM358 a ±12 V</button><button id="ex2">Punto 2: comparadores con LM324</button><button id="ex2t">Punto 2 con la triangular del generador (sin potenciómetro)</button><button id="ex3">Punto 3: etapas A, B y sumador con LM324</button><button id="ex4">Punto 4: integrador con LM358</button></div></details>
@@ -103,15 +104,12 @@
   <button class="mob" id="insttg" title="Instrumentos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M6 13l3-4 3 3 3-5 3 6"/></svg><span>Instrumentos</span></button>
  </div>
 
- <div class="float wirepop" id="wirepop" hidden>
-  <div class="wph"><b>Cable</b><button class="iconb" id="wpx" aria-label="Cerrar"><svg class="i sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="float wirepop" id="wirepop" hidden role="toolbar" aria-label="Opciones del cable">
   <div class="segc" role="radiogroup" aria-label="Modo"><button data-wmode="wire">Dos clics</button><button data-wmode="pencil">Lápiz</button></div>
-  <span class="ptitle">Forma</span>
   <div class="segc" role="radiogroup" aria-label="Forma"><button data-wshape="recta">Recta</button><button data-wshape="curva">Curva</button></div>
-  <span class="ptitle">Color</span>
-  <div class="sw" id="swatches"></div>
-  <label class="ck"><input type="checkbox" id="wauto"> Color automático</label>
-  <p class="note">Rojo si queda en un + de la fuente, negro si queda en GND; si no, el color elegido.</p>
+  <div class="sw" id="swatches" role="group" aria-label="Color"></div>
+  <label class="ck" title="Rojo si llega a un + de la fuente, negro si llega a GND; si no, el color elegido."><input type="checkbox" id="wauto"> Color automático</label>
+  <button class="iconb" id="wpx" aria-label="Cerrar las opciones del cable" title="Cerrar"><svg class="i sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  </div>
  <div class="float hmenu" id="hmenu" hidden><button id="hdel">Quitar este punto</button><button id="hall">Quitar todos los puntos</button></div>
 

@@ -60,7 +60,7 @@ function renderPanes() {
   if (!box.childNodes.length) box.append(el('ul', { class: 'chk' }, el('li', { class: 'w', text: 'Pon un LM358 para ver el chequeo del punto 1 (con un capacitor entre los pines 2 y 1 es el punto 4), o un LM324: con LED es el punto 2 y sin LED el punto 3.' })));
   const n = [c1 && 1, c2 && 2, c3 && 3, c4 && 4].filter(Boolean); $('#chkh').textContent = n.length === 1 ? `Chequeo contra el esquema del punto ${n[0]}` : 'Chequeo contra el esquema';
   badge($('#chkb'), all ? `${ok}/${all}` : '', all ? ok === all ? 'ok' : 'bad' : '');
-  checkSummary = { ok, all, n }; const pill = $('#chkpill'); pill.hidden = !all; pill.classList.toggle('bad', ok !== all); $('#chkpt').textContent = all ? `Chequeo ${ok}/${all}` : '';
+  checkSummary = { ok, all, n }; const pill = $('#chkpill'); pill.hidden = !all; pill.classList.toggle('bad', ok !== all); $('#chkpt').textContent = all ? `${ok}/${all}` : '';
   pill.title = all ? `Chequeo contra el esquema${n.length === 1 ? ' del punto ' + n[0] : ''}: ${ok} de ${all} bien` : '';
   // pines del chip
   const chips = st.comps.filter(k => k.type === 'chip'), pt = $('#pinsT'); pt.replaceChildren();
