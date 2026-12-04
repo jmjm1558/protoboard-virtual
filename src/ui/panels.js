@@ -6,7 +6,7 @@ import { CATALOG, BOARD_TYPES, CHIPS, WCOL, BANDS, CN, fmtR, parseR, inTxt, sani
 import * as EX from '../core/examples.js';
 import { setTool, probeTool, cancelProbes, addBoardType, fitView, zoomAt, undo, setSpace, applyView } from './mesa.js';
 import { act, delSel } from './info.js';
-import { openTab } from './tabs.js';
+import { openTab, syncOut, switchTab, renderTabs } from './tabs.js';
 import { autoset } from './scope.js';
 
 const UKEY = 'proto-ui-v1', PANELS = ['lib', 'inst', 'tools', 'mini', 'bottom', 'status'];
@@ -175,10 +175,20 @@ const EXM = {
   ex3: ['Punto 3', 'EX3', 'Ejemplo del punto 3: etapa A (no inversora), B (inversora con V2 del potenciómetro) y C (sumador). CH1 en V1 y CH2 en Vout. Ajusta RV1 hasta que el cursor marque 0.500 V con RIN conectada.'],
   ex4: ['Punto 4', 'EX4', 'Ejemplo del punto 4: integrador con LM358, R = 10 kΩ, C = 10 nF y Rp = 100 kΩ. Cuadrada de 2 Vpp a 1 kHz: la salida es una triangular de unos 4.9 Vpp. CH1 en la entrada y CH2 en la salida.'],
 };
+// la Práctica 6 completa: los puntos 1 a 4 en orden, cada uno en su pestaña, y queda abierto el punto 1.
+// Con fresh (primera visita, sin nada guardado) la pestaña vacía del arranque se quita.
+export function openPractice6(fresh) {
+  const start = A.tabs.length; let n = 0;
+  for (const id of ['ex1', 'ex2', 'ex3', 'ex4']) { const len = A.tabs.length; openEx(id); if (A.tabs.length > len) n++ }
+  if (!n) return;
+  let first = start;
+  if (fresh && start === 1 && !A.tabs[0].st.comps.length) { syncOut(); A.tabs.splice(0, 1); A.cur--; first = 0 }
+  switchTab(first); renderTabs(); fitView(); setStatus(EXM.ex1[2])
+}
 function openEx(id) { const [name, key, msg] = EXM[id]; $('#exs').open = false; if (!openTab(name, sanitize(EX[key]), msg, EX.EXSC[key])) return; fitView(); if (EX.EXSC[key]) { autoset(true); setStatus(msg) } }
 
 /* ---------- popovers: se ubican al abrir, dentro de la ventana; uno abierto a la vez ---------- */
-function placePop(d) { const c = d.querySelector('.popc'), r = d.querySelector('summary').getBoundingClientRect(); c.style.maxHeight = Math.max(160, innerHeight - r.bottom - 16) + 'px'; const w = c.offsetWidth; c.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; c.style.top = (r.bottom + 6) + 'px'; d.classList.add('placed') }
+function placePop(d) { const c = d.querySelector('.popc'), r = d.querySelector('summary').getBoundingClientRect(); c.style.maxHeight = Math.max(160, Math.min(560, innerHeight - r.bottom - 16)) + 'px'; const w = c.offsetWidth; c.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; c.style.top = (r.bottom + 6) + 'px'; d.classList.add('placed') }
 function initPops() {
   document.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('details.pop')) return; if (d.open) { $$('details.pop[open]').forEach(o => { if (o !== d && !o.contains(d)) o.open = false }); placePop(d) } else d.classList.remove('placed') }, true);
   const rePop = () => $$('details.pop[open]').forEach(placePop); addEventListener('resize', rePop);
@@ -218,6 +228,7 @@ export function initPanels() {
   $('#undo').addEventListener('click', undo);
   $('#chkpill').addEventListener('click', () => openBottom('chk'));
   for (const id of Object.keys(EXM)) $('#' + id).addEventListener('click', () => openEx(id));
+  $('#exp6').addEventListener('click', () => { $('#exs').open = false; openPractice6(false) });
   $('#split').addEventListener('change', e => { A.hist.push(JSON.stringify(A.st)); A.st.split = e.target.checked; render() });
   $('#clear').addEventListener('click', () => { $('#viewm').open = false; if (!A.st.comps.length) return; A.hist.push(JSON.stringify(A.st)); A.st.comps = []; clearSel(); A.pend = []; render(); setStatus('Montaje vacío (las placas siguen). Deshacer lo recupera.') });
   initPanelsDrag(); initBottom(); initLibrary(); initWirePop(); initPops(); initKeys();

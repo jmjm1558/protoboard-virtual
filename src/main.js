@@ -1,7 +1,7 @@
 // Arranque: lee el catálogo, prepara cada parte de la interfaz y abre las pestañas guardadas.
 import { loadCatalog } from './core/index.js';
 import { A, $, afterRender, render, prompt, setStatus, el } from './ui/app.js';
-import { initPanels } from './ui/panels.js';
+import { initPanels, openPractice6 } from './ui/panels.js';
 import { initMesa, syncTools, fitView, applyView } from './ui/mesa.js';
 import { initInfo, afterRenderInfo } from './ui/info.js';
 import { initInstruments, afterRenderInst } from './ui/instruments.js';
@@ -16,6 +16,8 @@ async function start() {
   afterRender(afterRenderInfo); afterRender(afterRenderInst); afterRender(afterRenderScope); afterRender(save);
   onSyncIn(() => { resetAcq(); scopeCtl(); if (A.fit) requestAnimationFrame(fitView) });
   const from = loadTabs(); syncIn(); renderTabs(); syncTools(); render(); prompt();
+  // primera visita (nada guardado): se abre la Práctica 6 completa en vez de una mesa vacía
+  if (from === null && A.tabs.length === 1 && !A.st.comps.length) openPractice6(true);
   document.documentElement.classList.remove('boot-focus');
   requestAnimationFrame(() => fitView());
   if (from === 'proto-tabs-v1' || from === 'proto-p6') setStatus('Se abrieron tus montajes guardados de la versión anterior: quedaron en la placa B1, con los mismos nodos. El guardado viejo sigue intacto.', 'go');

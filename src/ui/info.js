@@ -65,7 +65,13 @@ function renderPanes() {
   // pines del chip
   const chips = st.comps.filter(k => k.type === 'chip'), pt = $('#pinsT'); pt.replaceChildren();
   if (!chips.length) pt.append(el('p', { class: 'mute', text: 'Todavía no hay chip.' }));
-  for (const k of chips) pt.append(table([['Pin'], ['Función'], ['Hueco y fila'], ['Voltaje', 'num'], ['Conectado con']], sim.pins.filter(p => p.k === k).map(p => { const oth = sim.pins.filter(q => q.net === p.net && q !== p && q.kind !== 'wire').map(q => q.label); return [[String(p.pin), 'pn'], [CHIPS[k.kind].fn[p.pin]], [`${holeLabel(p.h, st)} · ${nodeName(nodeOf(p.h, st), st)}`], [fV(sim.volt[p.net]), 'num'], [oth.length ? oth.join(', ') : el('span', { class: 'mute', text: 'nada' })]] }), `${k.name} · ${k.kind}`));
+  // dos tablas por chip, como el chip mismo: pines 1 a 7 de un lado y 14 a 8 enfrente (pin 1 frente al 14)
+  const PH = [['Pin'], ['Función'], ['Hueco y fila'], ['Voltaje', 'num'], ['Conectado con']];
+  for (const k of chips) {
+    const row = p => { const oth = sim.pins.filter(q => q.net === p.net && q !== p && q.kind !== 'wire').map(q => q.label); return [[String(p.pin), 'pn'], [CHIPS[k.kind].fn[p.pin]], [`${holeLabel(p.h, st)} · ${nodeName(nodeOf(p.h, st), st)}`], [fV(sim.volt[p.net]), 'num'], [oth.length ? oth.join(', ') : el('span', { class: 'mute', text: 'nada' })]] }, ps = sim.pins.filter(p => p.k === k), h = ps.length / 2;
+    const ladoA = ps.filter(p => p.pin <= h).sort((a, b) => a.pin - b.pin), ladoB = ps.filter(p => p.pin > h).sort((a, b) => b.pin - a.pin);
+    pt.append(el('div', { class: 'pinsg' }, table(PH, ladoA.map(row), `${k.name} · ${k.kind} · pines 1 a ${h}`), table(PH, ladoB.map(row), `pines ${2 * h} a ${h + 1} (enfrente)`)))
+  }
   // nodos
   const nets = sim.nets.map(n => ({ n, ...netInfo(n) })).filter(x => x.mem.length).sort((a, b) => { const c = x => { const m = /fila (\d+)/.exec(nodeName(x.ph.find(p => /:S\d/.test(p)) || '', st)); return m ? +m[1] : x.ph.some(p => TERMS.includes(p)) ? -1 : 0 }; return c(a) - c(b) });
   const nt = $('#netsT'); nt.replaceChildren(nets.length ? table([['Filas, buses y bornes unidos'], ['Voltaje', 'num'], ['Qué tiene conectado']], nets.map(x => [[x.ph.map(p => nodeName(p, st)).join(' + ') + (x.n === sim.ref && sim.refT ? ' (GND)' : '')], [fV(sim.volt[x.n]), 'num'], [x.mem.join(', ')]])) : el('p', { class: 'mute', text: 'Nada conectado todavía.' }));

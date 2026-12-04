@@ -110,7 +110,9 @@ function compSvg(k, ledI) {
   const L = legsOf(k).map(h => pos(h, st));
   if (k.type === 'wire') {
     const d = wirePath(k);
-    return `<g class="${cls} wire" data-id="${k.id}"><path d="${d}" transform="translate(1.5 3)" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/><path d="${d}" fill="none" stroke="#0007" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${esc(k.color)}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path class="whit" d="${d}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/></g>`
+    // seleccionado: contorno dibujado como un trazo más (un filtro CSS aquí deja rayas en Chrome con zoom)
+    const halo = A.msel.has(k.id) ? `<path class="whalo" d="${d}" fill="none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` : '';
+    return `<g class="${cls} wire" data-id="${k.id}">${halo}<path d="${d}" transform="translate(1.5 3)" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/><path d="${d}" fill="none" stroke="#0007" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${esc(k.color)}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path class="whit" d="${d}" fill="none" stroke="transparent" stroke-width="14" stroke-linecap="round"/></g>`
   }
   if (k.type === 'pot') {
     const cx = (L[0][0] + L[2][0]) / 2, cy = Math.min(...L.map(p => p[1])) - 30; let t = `<g class="${cls}" data-id="${k.id}">`; L.forEach(p => t += lead(p, [cx + (p[0] - cx) * .3, cy + 10]));

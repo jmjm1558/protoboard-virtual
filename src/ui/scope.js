@@ -53,9 +53,11 @@ const fT = t => { const a = Math.abs(t); return a >= 1 ? +t.toPrecision(4) + ' s
 const fVv = v => { const a = Math.abs(v); return a >= 1 ? v.toFixed(a >= 10 ? 2 : 3) + ' V' : a >= 1e-3 ? +(v * 1e3).toPrecision(3) + ' mV' : (v * 1e3).toFixed(2) + ' mV' };
 const fDiv = v => v >= 1 ? v + ' V' : +(v * 1e3).toPrecision(3) + ' mV', fTd = t => t >= 1 ? t + ' s' : t >= 1e-3 ? +(t * 1e3).toPrecision(3) + ' ms' : t >= 1e-6 ? +(t * 1e6).toPrecision(3) + ' µs' : +(t * 1e9).toPrecision(3) + ' ns';
 function scaleText() { if (!run.eng) return ''; const r = run.rate; if (!run.on) return 'en pausa'; if (r >= .95) return 'tiempo real'; return `cámara lenta: 1 s real = ${fT(r)} simulados` }
+// tiempo que corre en vivo: siempre los mismos decimales, para que el texto no cambie de ancho en cada cuadro
+const fTlive = t => t >= 1 ? t.toFixed(2) + ' s' : (t * 1e3).toFixed(1) + ' ms';
 function showTime() {
-  $('#simt').textContent = run.eng ? `t = ${fT(run.eng.t)}${run.on && run.rate < .95 ? ' · lento' : ''}` : 'DC · sin simular';
-  const o = $('#ostat'); o.replaceChildren(...(run.eng ? [el('span', {}, 'Tiempo simulado: ', el('b', { text: fT(run.eng.t) }), ` · paso ${fT(run.eng.dt)}`), el('span', { text: scaleText() + (run.tau && run.on && A.st.comps.some(k => k.type === 'led') ? ' · LED con brillo promedio (más de 25 Hz)' : '') })] : [el('span', { text: 'Sin simular: la mesa muestra el DC. Pulsa Simular para correr la señal.' })]))
+  $('#simt').textContent = run.eng ? `t = ${fTlive(run.eng.t)}${run.on && run.rate < .95 ? ' · lento' : ''}` : 'DC · sin simular';
+  const o = $('#ostat'); o.replaceChildren(...(run.eng ? [el('span', {}, 'Tiempo simulado: ', el('b', { class: 'mono', text: fTlive(run.eng.t) }), ` · paso ${fT(run.eng.dt)}`), el('span', { text: scaleText() + (run.tau && run.on && A.st.comps.some(k => k.type === 'led') ? ' · LED con brillo promedio (más de 25 Hz)' : '') })] : [el('span', { text: 'Sin simular: la mesa muestra el DC. Pulsa Simular para correr la señal.' })]))
 }
 /* adquisición: modo rodante si la pantalla dura medio segundo o más; si no, barrido disparado (disparo en el centro, modo auto) */
 function acquire() {
