@@ -101,7 +101,8 @@ export function boardTransform(b) {
   return { 0: `translate(${b.x} ${b.y})`, 90: `translate(${b.x + h} ${b.y}) rotate(90)`, 180: `translate(${b.x + w} ${b.y + h}) rotate(180)`, 270: `translate(${b.x} ${b.y + w}) rotate(270)` }[b.rot || 0]
 }
 export const benchOf = st => st.bench || { x: 8, y: 20 };
-export function termPos(st, t) { const b = benchOf(st); return [b.x + BENCH.tx, b.y + BENCH.TY[t] - 20] }
+// BENCH.TY se mide desde el borde de arriba de la mesa de instrumentos
+export function termPos(st, t) { const b = benchOf(st); return [b.x + BENCH.tx, b.y + BENCH.TY[t]] }
 export function pos(id, st) {
   if (isTerm(id)) return termPos(st, id);
   const p = parseHole(id, st); if (!p) return [0, 0]; const b = boardMap(st).get(p.b);

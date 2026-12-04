@@ -23,7 +23,9 @@ ok(st.boards.length === 1, `placa con clave desconocida descartada (quedan ${st.
 ok(st.comps.length === 3 && st.comps.map(k => k.name).join(',') === 'R1,R2,D1', `quedan 3 piezas válidas: ${st.comps.map(k => k.name + (k.color ? '[' + k.color + ']' : '')).join(', ')}`);
 ok(st.comps.every(k => /^[\p{L}\p{N} _.+\-()#/]{1,12}$/u.test(k.name)), 'los nombres con HTML se reemplazan por un nombre automático');
 ok(rejected.some(r => r.startsWith('pieza 3: color')), 'cable con color inventado ("red;background:url(x)") descartado');
-ok(rejected.length === 9, `${rejected.length} piezas o placas en el reporte de descartadas`);
+ok(rejected.length === 10 && rejected.some(r => r.startsWith('clave desconocida "extra"')), `${rejected.length} entradas en el reporte de descartadas (9 piezas o placas y la clave "extra" de arriba)`);
+{ const r = sanitizeReport({ comps: [], notes: '<img src=x onerror=alert(1)>\u0000' + 'x'.repeat(5000) }); ok(r.st.notes.length === 4000 && r.st.notes.startsWith('<img') && !r.st.notes.includes('\u0000') && r.rejected.some(x => x.startsWith('notas')), 'notas: se guardan como texto, sin caracteres de control y recortadas a 4000 (la página las pinta con textContent)') }
+ok(sanitizeReport({ comps: [], notes: 5 }).rejected.some(x => x.startsWith('notas: no es texto')), 'notas que no son texto: se ignoran con aviso');
 ok(st.v1 === 12 && st.gen.shape === 'seno' && st.gen.vpp === 2, `números no finitos y forma inventada → valores por defecto (v1 ${st.v1}, gen ${st.gen.shape} ${st.gen.vpp} Vpp)`);
 ok(!('extra' in st) && ({}).polluted === undefined, 'sin claves extra arriba y sin contaminar Object.prototype');
 ok(JSON.stringify(st).indexOf('<') < 0, 'el montaje limpio no contiene "<" en ningún lado');

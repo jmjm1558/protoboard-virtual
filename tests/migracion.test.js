@@ -2,9 +2,24 @@
 // placa B1 con los mismos nodos, voltajes, avisos y chequeos que calculaba el código viejo (fixtures/esperado-v1.json).
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { L, root } from './core.js';
 const { sanitize, simulate, check1, check2, check3, check4, sanScope } = L;
-const exp = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/esperado-v1.json'), 'utf8'));
+const fx = path.join(root, 'tests/fixtures/esperado-v1.json'), exp = JSON.parse(fs.readFileSync(fx, 'utf8'));
+// 0) el fixture sale del código de producción: si hay git, se regenera con el index.html del commit 15d74b0 y se compara
+{
+  const PROD = '15d74b0', g = spawnSync('git', ['show', PROD + ':index.html'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (g.status !== 0) console.log('--  sin git o sin el commit', PROD, ': se usa el fixture guardado');
+  else {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'proto-')), old = path.join(dir, 'viejo.html'), out = path.join(dir, 'esperado.json');
+    fs.writeFileSync(old, g.stdout);
+    const r = spawnSync(process.execPath, [path.join(root, 'tests/fixtures/generar-esperado-v1.cjs'), old, path.join(root, 'tests/fixtures/punto-2-montaje-real.v1.json'), out], { encoding: 'utf8' });
+    const same = r.status === 0 && fs.readFileSync(out, 'utf8') === fs.readFileSync(fx, 'utf8');
+    console.log(`${same ? 'OK ' : 'XX '} fixture regenerado con el código de producción (git ${PROD}:index.html) ${same ? 'idéntico al guardado' : 'DISTINTO: ' + r.stderr}`);
+    fs.rmSync(dir, { recursive: true, force: true }); if (!same) process.exitCode = 1;
+  }
+}
 const real = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/punto-2-montaje-real.v1.json'), 'utf8'));
 function summary(st) {
   const s = simulate(st); const nets = s.nets.map(n => ({ v: +s.volt[n].toFixed(9), m: s.pins.filter(p => p.net === n).map(p => p.label + (p.pin ? '#' : '')).sort() })).sort((a, b) => a.m.join('|').localeCompare(b.m.join('|')));
@@ -38,4 +53,4 @@ for (const e of exp.realPos) { const st = sanitize(real); st.comps.find(k => k.t
 // 4) tolerante: basura, piezas rotas y placas desconocidas no tumban la carga
 { const st = sanitize({ v: 2, boards: [{ id: 'B1', type: 'bb830', x: 0, y: 0, rot: 45 }, { id: 'B1', type: 'bb400' }, { id: 'B9', type: 'nada' }, null], comps: [null, { type: 'res', legs: ['B1:a1', 'B1:zz9'], r: 1000 }, { type: 'res', legs: ['a1', 'a5'], r: 1000 }, { type: 'chip', kind: 'XYZ' }] });
   const ok = st.boards.length === 1 && st.boards[0].rot === 0 && st.comps.length === 1 && st.comps[0].legs[0] === 'B1:a1'; if (!ok) fail++; console.log(`${ok ? 'OK ' : 'XX '} sanitize tolerante: ${st.boards.length} placa, ${st.comps.length} pieza válida (hueco sin placa "a1" → ${st.comps[0]?.legs[0]})`) }
-console.log(fail ? 'FALLAS ' + fail : 'TODO OK'); if (fail) process.exitCode = 1;
+console.log(fail || process.exitCode ? 'FALLAS ' + (fail || 1) : 'TODO OK'); if (fail) process.exitCode = 1;

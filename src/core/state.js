@@ -24,7 +24,10 @@ export function autoName(c, list) { const pre = { res: 'R', led: 'D', cap: 'C', 
 // validación estricta del montaje importado: tipos, largos, huecos por expresión regular, colores, números
 // finitos y nada de claves desconocidas. Una pieza o placa que no cumple se descarta y queda en el reporte;
 // el resto del montaje carga igual (tolerante).
-export const LIMITS = { comps: 2000, boards: 20, name: 12, coord: 1e5, json: 2e6 };
+export const LIMITS = { comps: 2000, boards: 20, name: 12, coord: 1e5, json: 2e6, notes: 4000, tabs: 40, tabName: 40 };
+const TOP_KEYS = new Set(['v', 'boards', 'bench', 'comps', 'v1', 'v2', 'lim1', 'lim2', 'split', 'gen', 'seq', 'notes']);
+// texto libre (notas, nombres de pestaña): sin caracteres de control salvo saltos de línea y tabulaciones
+export const cleanText = (s, max) => typeof s === 'string' ? s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').slice(0, max) : '';
 const COMP_KEYS = new Set(['type', 'id', 'name', 'legs', 'r', 'pos', 'cv', 'color', 'kind', 'b', 'c', 'flip', 'top', 'bot', 'pts', 'shape', 'z']);
 const BOARD_KEYS = new Set(['id', 'type', 'x', 'y', 'rot']);
 const TYPES = new Set(['wire', 'res', 'led', 'cap', 'pot', 'chip']);
@@ -71,6 +74,9 @@ function boardProblem(b) {
 const inRange = (x, lo, hi, d) => Number.isFinite(x) && x >= lo && x <= hi ? x : d;
 export function sanitizeReport(o0) {
   const rejected = [], o = migrate(o0);
+  if (o0 && typeof o0 === 'object' && !Array.isArray(o0)) for (const x of Object.keys(o0)) if (!TOP_KEYS.has(x)) rejected.push(`clave desconocida "${String(x).slice(0, 20)}" (se ignora)`);
+  if (o.notes !== undefined && typeof o.notes !== 'string') rejected.push('notas: no es texto (se ignoran)');
+  else if (typeof o.notes === 'string' && o.notes.length > LIMITS.notes) rejected.push(`notas: más de ${LIMITS.notes} caracteres (se recortan)`);
   const bx = o.bench && typeof o.bench === 'object' ? o.bench : {};
   const out = { v: FORMAT, boards: [], bench: { x: Math.round(inRange(+bx.x, -LIMITS.coord, LIMITS.coord, 8)), y: Math.round(inRange(+bx.y, -LIMITS.coord, LIMITS.coord, 20)) }, comps: [], v1: inRange(+o.v1 || 12, 0, 30, 12), v2: inRange(+o.v2 || 12, 0, 30, 12), lim1: inRange(+o.lim1 || 100, 0, 3000, 100), lim2: inRange(+o.lim2 || 100, 0, 3000, 100), split: !!o.split, gen: genOf(o.gen && typeof o.gen === 'object' ? o.gen : {}), seq: 1 };
   (Array.isArray(o.boards) ? o.boards : []).slice(0, LIMITS.boards).forEach((b, i) => {
@@ -79,6 +85,7 @@ export function sanitizeReport(o0) {
     out.boards.push({ id: b.id, type: b.type, x: Math.round(b.x), y: Math.round(b.y), rot: b.rot || 0 })
   });
   if (!out.boards.length) out.boards.push(B1());
+  const notes = cleanText(o.notes, LIMITS.notes); if (notes) out.notes = notes;
   const first = out.boards[0].id, bm = boardMap(out);
   const list = Array.isArray(o.comps) ? o.comps : [];
   if (list.length > LIMITS.comps) rejected.push(`${list.length - LIMITS.comps} piezas de más (máximo ${LIMITS.comps})`);
