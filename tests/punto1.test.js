@@ -1,9 +1,6 @@
 // Prueba del punto 1: seguidor con LM358 a ±12 V (ejemplo EX1 de la página)
-const fs=require('fs');const h=fs.readFileSync(process.argv[2],'utf8');
-const core=/<script id="core">([\s\S]*?)<\/script>/.exec(h)[1];
-const ex=/const EX1=(\{[\s\S]*?\]\});/.exec(h)[1];
-const ui=/<script>\n\{([\s\S]*?)\n\}\n<\/script>/.exec(h)[1];
-eval(core+';'+/const RAILS=\[[^\n]*\];/.exec(h)[0]+';var EX='+ex+';'+(/function sanitize\(o\)\{[\s\S]*?return out\}/.exec(ui)[0])+(/function autoName[^\n]*/.exec(ui)[0])+`
+import { L, EXS } from './core.js';
+const { sanitize, simulate, check1 } = L, EX = EXS.EX1;
 const st=sanitize(EX);console.log('piezas',st.comps.length,'de',EX.comps.length,'gen',JSON.stringify(st.gen));
 let fail=0;
 for(const off of [0,1,-2]){st.gen={...st.gen,off};const s=simulate(st);
@@ -21,4 +18,4 @@ const old=sanitize({comps:[{type:'wire',legs:['CH1+','tp2'],color:'#d62828'}],v1
 const b=JSON.parse(JSON.stringify(EX));b.comps=b.comps.filter(k=>!(k.legs&&k.legs[0]==='h31')&&!(k.legs&&k.legs[0]==='GEN-'));const sb=sanitize(b);sb.gen.off=1;const s3=simulate(sb);
 console.log('SIN realimentacion ni GEN-:');for(const [o,t] of check1(sb,s3))if(o===false)console.log('   XX',t);
 console.log(fail?'FALLAS '+fail:'TODO OK');
-`);
+if(fail)process.exitCode=1;

@@ -1,9 +1,6 @@
-const fs=require('fs');const h=fs.readFileSync(process.argv[2],'utf8');
-const core=/<script id="core">([\s\S]*?)<\/script>/.exec(h)[1];
-const ex=/const EX2=(\{[\s\S]*?\]\});/.exec(h)[1];
-const ui=/<script>\n\{([\s\S]*?)\n\}\n<\/script>/.exec(h)[1];
-const sanit=/function sanitize[\s\S]*?\n function autoName[^\n]*\n/.exec('\n '+ui.replace(/\nfunction /g,'\n function '));
-eval(core+';var EX='+ex+';'+ (/function sanitize\(o\)\{[\s\S]*?return out\}/.exec(ui)[0])+(/function autoName[^\n]*/.exec(ui)[0])+`
+// Prueba del punto 2: comparadores con LM324 (ejemplo EX2 de la página)
+import { L, EXS } from './core.js';
+const { sanitize, simulate, check2 } = L, EX = EXS.EX2;
 const st=sanitize(EX);console.log('piezas',st.comps.length,'de',EX.comps.length);
 for(const pos of [0,0.1,0.3,0.5,0.7,0.9,1]){st.comps.find(k=>k.type==='pot').pos=pos;const s=simulate(st);
  const pin=p=>s.volt[s.pins.find(q=>q.pin===p).net].toFixed(2);
@@ -18,4 +15,3 @@ console.log('BUG pot->pin13: LEDs',sb.comps.filter(k=>k.type==='led'&&s2.ledI.ge
 const c=JSON.parse(JSON.stringify(EX));c.comps.push({type:'wire',legs:['CH2+','CH2-']});c.comps=c.comps.filter(k=>!(k.type==='wire'&&k.legs[0]==='c34'));
 const lr=c.comps.find(k=>k.name==='D2');lr.legs=['tn45','b44'];
 const s3=simulate(sanitize(c));console.log('AVISOS',JSON.stringify(s3.warns,null,0));
-`);

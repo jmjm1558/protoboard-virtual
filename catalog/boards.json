@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "boards": [
+    {
+      "id": "bb830",
+      "name": "Protoboard 830",
+      "kind": "breadboard",
+      "cols": 63,
+      "railGroups": 10,
+      "splitRails": true,
+      "summary": "63 filas",
+      "description": "Filas a–e y f–j de 5 huecos unidos, canaleta en el medio para los chips y cuatro buses de 50 huecos en grupos de 5.",
+      "status": "aprobado"
+    },
+    {
+      "id": "bb400",
+      "name": "Protoboard 400",
+      "kind": "breadboard",
+      "cols": 30,
+      "railGroups": 5,
+      "splitRails": false,
+      "summary": "30 filas",
+      "description": "Media protoboard: 30 filas a–e y f–j y cuatro buses de 25 huecos.",
+      "status": "aprobado"
+    },
+    {
+      "id": "perf",
+      "name": "Placa perforada verde",
+      "kind": "perfboard",
+      "cols": 30,
+      "rows": 20,
+      "summary": "30 × 20",
+      "description": "Cada hueco es un nodo propio con su pad de cobre: nada se une hasta que pongas un cable.",
+      "status": "aprobado"
+    },
+    {
+      "id": "esp32",
+      "name": "ESP32 DevKit",
+      "kind": "module",
+      "summary": "38 pines",
+      "description": "Tarjeta de desarrollo ESP32-DevKitC. Falta revisar el pinout contra la guía oficial antes de poder ponerla.",
+      "datasheet": "https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html",
+      "status": "en revisión"
+    }
+  ]
+}

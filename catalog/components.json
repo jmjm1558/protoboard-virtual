@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "res", "name": "Resistencias", "dot": "#f59e7b" },
+    { "id": "cap", "name": "Capacitores", "dot": "#e3c34f" },
+    { "id": "diode", "name": "Diodos y puentes", "dot": "#5fbf8f" },
+    { "id": "led", "name": "LED", "dot": "#ef7d92" },
+    { "id": "ic", "name": "Circuitos integrados", "dot": "#8b7be0" }
+  ],
+  "components": [
+    {
+      "id": "res",
+      "name": "Resistencia",
+      "category": "res",
+      "type": "res",
+      "pins": ["pata 1", "pata 2"],
+      "value": { "default": "33k", "hint": "33k, 2k2, 820" },
+      "status": "aprobado"
+    },
+    {
+      "id": "pot",
+      "name": "Potenciómetro",
+      "category": "res",
+      "type": "pot",
+      "pins": ["extremo 1", "cursor (pata del medio)", "extremo 3"],
+      "value": { "default": "10k", "hint": "10k, 5k" },
+      "status": "aprobado"
+    },
+    {
+      "id": "cap",
+      "name": "Capacitor cerámico",
+      "category": "cap",
+      "type": "cap",
+      "pins": ["pata 1", "pata 2"],
+      "value": { "default": "104", "hint": "104 = 100 nF, 103 = 10 nF, o 10n, 1u" },
+      "status": "aprobado"
+    },
+    {
+      "id": "led",
+      "name": "LED rojo 5 mm",
+      "category": "led",
+      "type": "led",
+      "pins": ["pata larga (+, ánodo)", "pata corta (−, cátodo)"],
+      "status": "aprobado"
+    },
+    {
+      "id": "LM324",
+      "name": "LM324",
+      "category": "ic",
+      "type": "chip",
+      "kind": "LM324",
+      "package": "DIP-14",
+      "summary": "4 amplificadores operacionales",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/lm324.pdf",
+      "pins": {
+        "1": "salida A", "2": "entrada − A", "3": "entrada + A", "4": "V+",
+        "5": "entrada + B", "6": "entrada − B", "7": "salida B", "8": "salida C",
+        "9": "entrada − C", "10": "entrada + C", "11": "V− (GND)", "12": "entrada + D",
+        "13": "entrada − D", "14": "salida D"
+      },
+      "vcc": 4,
+      "vee": 11,
+      "units": [[2, 3, 1], [6, 5, 7], [9, 10, 8], [13, 12, 14]],
+      "model": { "gbw": 1200000, "sr": 500000 },
+      "status": "aprobado"
+    },
+    {
+      "id": "LM358",
+      "name": "LM358",
+      "category": "ic",
+      "type": "chip",
+      "kind": "LM358",
+      "package": "DIP-8",
+      "summary": "2 amplificadores operacionales",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+      "pins": {
+        "1": "salida A", "2": "entrada − A", "3": "entrada + A", "4": "V−",
+        "5": "entrada + B", "6": "entrada − B", "7": "salida B", "8": "V+"
+      },
+      "vcc": 8,
+      "vee": 4,
+      "units": [[2, 3, 1], [6, 5, 7]],
+      "model": { "gbw": 700000, "sr": 300000 },
+      "status": "aprobado"
+    },
+    {
+      "id": "1N4007",
+      "name": "Diodo 1N4007",
+      "category": "diode",
+      "type": "diode",
+      "package": "DO-41",
+      "summary": "rectificador 1 A, 1000 V",
+      "datasheet": "https://www.vishay.com/docs/88503/1n4001.pdf",
+      "pins": ["ánodo", "cátodo (lado de la banda)"],
+      "status": "en revisión"
+    }
+  ]
+}
