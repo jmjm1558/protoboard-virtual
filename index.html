@@ -51,8 +51,8 @@
  <svg id="board" class="mesa" role="application" aria-label="Mesa de trabajo con las placas"><defs id="wdefs"><filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1.5" dy="3" stdDeviation="1.3" flood-color="#000" flood-opacity=".45"/></filter><filter id="bshadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#18181b" flood-opacity=".14"/></filter><filter id="glowf" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs><g id="world"></g><g id="overlay"></g></svg>
 
  <div class="stwrap" id="stwrap">
-  <div id="status" role="status" aria-live="polite">Elige una pieza en la biblioteca y haz clic en los huecos.</div>
-  <div id="ctx" role="toolbar" aria-label="Acciones de la pieza"><button data-a="rot">Girar</button><button data-a="dup">Duplicar</button><button data-a="swap">Invertir patas</button><button data-a="shape">Forma: curva</button><button data-a="front" title="Traer al frente">Al frente</button><button data-a="back" title="Enviar atrás">Atrás</button><button data-a="edit">Editar</button><button data-a="del" class="x">Borrar</button></div>
+  <div id="status" role="status" aria-live="polite">Cargando…</div>
+  <div id="ctx" hidden role="toolbar" aria-label="Acciones de la pieza"><button data-a="rot">Girar</button><button data-a="dup">Duplicar</button><button data-a="swap">Invertir patas</button><button data-a="shape">Forma: curva</button><button data-a="front" title="Traer al frente">Al frente</button><button data-a="back" title="Enviar atrás">Atrás</button><button data-a="edit">Editar</button><button data-a="del" class="x">Borrar</button><button data-a="brot">Girar placa</button><button data-a="bdel" class="x">Borrar placa</button></div>
   <form id="ed" hidden></form>
  </div>
 
@@ -62,13 +62,7 @@
  </aside>
 
  <aside class="insts" id="inst" aria-label="Instrumentos">
-  <section class="panel" id="p-src" data-panel="src"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Fuente y generador</h2><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb" id="src"></div></section>
-  <section class="panel" id="p-mm" data-panel="mm"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Multímetro</h2><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb">
-   <div class="lcd" id="lcd"><span id="lcdv">– – –</span><small id="lcdu"></small></div>
-   <div class="segc mmseg"><button data-mm="V" class="on">V ⎓</button><button data-mm="R">Ω</button><button data-mm="C">Continuidad</button></div>
-   <div class="row"><button id="pr" class="pr"><span class="dot dr"></span>Punta roja</button><button id="pb" class="pb"><span class="dot db"></span>Punta negra</button><button id="pgnd">Negra a GND</button><button id="poff">Quitar puntas</button></div>
-   <p id="mmtxt" class="note"></p></div></section>
-  <section class="panel" id="p-osc" data-panel="osc"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Osciloscopio</h2><span class="badge" id="oscb">STOP</span><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb">
+  <section class="panel" id="p-osc" data-panel="osc"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Osciloscopio</h2><span class="hmeta mono" id="oschead"></span><span class="badge" id="oscb">STOP</span><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb">
    <div class="scr"><svg id="scope" viewBox="0 0 500 400" role="img" aria-label="Pantalla del osciloscopio"></svg><div class="nop" id="nop"><button id="np1" class="nopb c1">CH1 sin sonda · Poner sonda</button><button id="np2" class="nopb c2">CH2 sin sonda · Poner sonda</button></div></div>
    <div class="probenote" id="probenote" hidden><span>Sondas quitadas.</span><button id="reprobe" class="small primary">Volver a poner sondas</button><button id="unprobe" class="small">Deshacer</button></div>
    <div class="osbar" id="osbar"></div>
@@ -84,6 +78,12 @@
     <div class="orow"><button id="orun">Detener pantalla</button><button id="oauto">Autoset</button><button id="ooff">Quitar sondas</button></div>
     <p class="note">La pantalla está en ×1: muestra el voltaje real del punto. En el laboratorio las sondas van en ×10; pon el canal del osciloscopio también en ×10 y la pantalla dice lo mismo. La pinza de tierra de las dos sondas va a GND.</p>
    </div></details></div></section>
+  <section class="panel" id="p-src" data-panel="src"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Fuente y generador</h2><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb" id="src"></div></section>
+  <section class="panel" id="p-mm" data-panel="mm"><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Multímetro</h2><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb">
+   <div class="lcd" id="lcd"><span id="lcdv">– – –</span><small id="lcdu"></small></div>
+   <div class="segc mmseg"><button data-mm="V" class="on">V ⎓</button><button data-mm="R">Ω</button><button data-mm="C">Continuidad</button></div>
+   <div class="row"><button id="pr" class="pr"><span class="dot dr"></span>Punta roja</button><button id="pb" class="pb"><span class="dot db"></span>Punta negra</button><button id="pgnd">Negra a GND</button><button id="poff">Quitar puntas</button></div>
+   <p id="mmtxt" class="note"></p></div></section>
   <section class="panel" id="p-pots" data-panel="pots" hidden><header class="ph"><span class="grip" title="Arrastra para mover"></span><h2>Potenciómetros</h2><button class="iconb pcol" aria-label="Plegar"></button></header><div class="pb" id="pots"></div></section>
  </aside>
 
@@ -133,14 +133,14 @@
   <div class="bpane" data-bp="warn"><ul class="chk" id="warn"></ul></div>
   <div class="bpane two" data-bp="exp">
    <section><h3>Exportar conexiones</h3><p class="mute small">Todas las piezas de esta pestaña con el hueco de cada pata, y todos los nodos con lo que tienen.</p><textarea id="conn" aria-label="Conexiones en texto" readonly></textarea><div class="row"><button id="copyc">Copiar conexiones</button><span id="cmsg" class="mute"></span></div></section>
-   <section><h3>Guardar y cargar</h3><p class="mute small">Todo se guarda solo en este navegador. Para pasar un montaje a otro lado, copia el texto y pégalo allá con Cargar. También carga los montajes del formato anterior.</p><textarea id="json" aria-label="Montaje en texto"></textarea><div class="row"><button id="copy">Copiar esta pestaña</button><button id="copyall">Copiar todas las pestañas</button><button id="load">Cargar en esta pestaña</button><button id="loadnew">Cargar en pestaña nueva</button></div><p id="jmsg" class="note"></p></section>
+   <section><h3>Guardar y cargar</h3><p class="mute small">Todo se guarda solo en este navegador. Para pasar un montaje a otro lado, copia el texto y pégalo allá con Cargar. También carga los montajes del formato anterior y los que escriba otra persona o una IA siguiendo el formato del README.</p><label class="notesl" for="notes">Notas del montaje <span class="mute small">(se guardan con la pestaña y salen en las conexiones)</span></label><textarea id="notes" class="notes" maxlength="4000" aria-label="Notas del montaje" placeholder="Qué falta, qué medir, qué cambió…"></textarea><textarea id="json" aria-label="Montaje en texto" spellcheck="false"></textarea><div class="row"><button id="copy">Copiar esta pestaña</button><button id="copyall">Copiar todas las pestañas</button><button id="load">Cargar en esta pestaña</button><button id="loadnew">Cargar en pestaña nueva</button></div><p id="jmsg" class="note"></p></section>
   </div>
  </div>
 </section>
 
 <footer class="statusbar" id="statusbar">
  <span id="simt">DC · sin simular</span><span id="sbn"></span><span id="sbw"></span><span id="sbb"></span>
- <span class="credit">Creada e ideada por <b>Juan Jiménez</b> · <a href="https://github.com/jmjm1558/protoboard-virtual" rel="noopener noreferrer" target="_blank">código abierto AGPL-3.0</a> · hecha con asistencia de IA</span>
+ <span class="credit">Creada e ideada por <b>Juan Jiménez</b>, estudiante de Ingeniería Física y ML engineer · <a href="https://github.com/jmjm1558/protoboard-virtual" rel="noopener noreferrer" target="_blank">código abierto AGPL-3.0</a> · hecha con asistencia de IA</span>
 </footer>
 </div>
 </body>
