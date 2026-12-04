@@ -33,7 +33,7 @@ node tests/transitorio.test.js index.html
 
 ## Cómo se hizo
 
-Diseño, criterios de verificación y validación de laboratorio por Juan Miguel ([@jmjm1558](https://github.com/jmjm1558)). El código se escribió con asistencia de IA (Claude, de Anthropic).
+Creada e ideada por **Juan Jiménez** ([@jmjm1558](https://github.com/jmjm1558)), estudiante de Ingeniería Física y ML engineer: idea, diseño, criterios de verificación y validación de laboratorio. El código se escribió con asistencia de IA (Claude, de Anthropic).
 
 ## Licencia
 

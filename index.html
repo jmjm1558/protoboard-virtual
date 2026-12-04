@@ -141,6 +141,7 @@ button.p1.on{background:#e0b400;border-color:#e0b400;color:#111}button.p2.on{bac
 <body>
 <header class="top">
 <h1>Protoboard virtual</h1>
+<p class="by">por Juan Jiménez</p>
 <p>Pon las piezas hueco por hueco como en tu protoboard. Cada fila numerada une sus 5 huecos (a–e arriba, f–j abajo) y cada bus une todos sus huecos.</p>
 </header>
 <div class="dock" id="dock">
@@ -212,6 +213,8 @@ button.p1.on{background:#e0b400;border-color:#e0b400;color:#111}button.p2.on{bac
  <section class="card"><header><h2>Guardar y cargar</h2></header><p class="mute">Todo se guarda solo en este navegador. Para pasar un montaje a otro lado, copia el texto y pégalo allá con Cargar. El texto de "Copiar todas las pestañas" también se carga aquí.</p><textarea id="json" aria-label="Montaje en texto" style="min-height:220px"></textarea><div class="row"><button id="copy">Copiar esta pestaña</button><button id="copyall">Copiar todas las pestañas</button><button id="load">Cargar en esta pestaña</button><button id="loadnew">Cargar en pestaña nueva</button></div><p id="jmsg" class="note"></p></section>
 </div>
 
+<footer class="credit"><p>Creada e ideada por <b>Juan Jiménez</b>, estudiante de Ingeniería Física y ML engineer. Código abierto (AGPL-3.0) en <a href="https://github.com/jmjm1558/protoboard-virtual">github.com/jmjm1558/protoboard-virtual</a>. Hecha con asistencia de IA.</p></footer>
+<style>.credit{padding:18px max(3vw,14px) 28px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:10px}.credit a{color:inherit}.credit p{margin:0;max-width:90ch}</style>
 <script id="core">
 const COLS=63,TERMS=['CH1+','CH1-','CH2+','CH2-','5V+','5V-','GEN+','GEN-'];
 const TERMNAME={'CH1+':'fuente CH1 +','CH1-':'fuente CH1 −','CH2+':'fuente CH2 +','CH2-':'fuente CH2 −','5V+':'fuente 5 V +','5V-':'fuente 5 V −','GEN+':'generador +','GEN-':'generador −'};
