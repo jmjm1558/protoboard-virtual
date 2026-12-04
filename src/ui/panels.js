@@ -21,7 +21,7 @@ function loadPrefs() {
     for (const [k, v] of Object.entries(o.col || {})) if (/^[a-z]{2,4}$/.test(k)) prefs.col[k] = !!v;
     for (const [k, v] of Object.entries(o.libcol || {})) if (/^[a-z]{1,8}$/.test(k)) prefs.libcol[k] = !!v;
     prefs.bh = Number.isFinite(o.bh) ? Math.max(90, Math.min(700, o.bh)) : d.bh; prefs.bt = ['conn', 'chk', 'pins', 'warn', 'exp'].includes(o.bt) ? o.bt : d.bt; prefs.bcol = !!o.bcol;
-    const w = o.wire || {}; prefs.wire = { color: WCOL[w.color] ? w.color : d.wire.color, auto: typeof w.auto === 'boolean' ? w.auto : true, shape: w.shape === 'curva' ? 'curva' : 'recta' }
+    const w = o.wire || {}; prefs.wire = { color: WCOL[w.color] ? w.color : d.wire.color, auto: typeof w.auto === 'boolean' ? w.auto : true, shape: w.shape === 'curva' ? 'curva' : 'recta', mode: w.mode === 'pencil' ? 'pencil' : 'wire' }
   } catch (e) { }
 }
 export function savePrefs() { prefs.wire = { ...A.wire }; try { localStorage.setItem(UKEY, JSON.stringify(prefs)) } catch (e) { } }
@@ -162,7 +162,7 @@ function initWirePop() {
   const sync = () => { $$('.swb').forEach(b => b.classList.toggle('on', b.dataset.color === A.wire.color)); $$('[data-wshape]').forEach(b => b.classList.toggle('on', b.dataset.wshape === A.wire.shape)); $('#wauto').checked = A.wire.auto };
   $('#wirepop').addEventListener('click', e => {
     const c = e.target.closest('[data-color]'), s = e.target.closest('[data-wshape]'), m = e.target.closest('[data-wmode]');
-    if (c) A.wire.color = c.dataset.color; if (s) A.wire.shape = s.dataset.wshape; if (m && A.tool !== m.dataset.wmode) setTool(m.dataset.wmode);
+    if (c) A.wire.color = c.dataset.color; if (s) A.wire.shape = s.dataset.wshape; if (m) { A.wire.mode = m.dataset.wmode; if (A.tool !== m.dataset.wmode) setTool(m.dataset.wmode) }
     if (e.target.closest('#wpx')) $('#wirepop').hidden = true; sync(); savePrefs()
   });
   $('#wauto').addEventListener('change', e => { A.wire.auto = e.target.checked; savePrefs() });
@@ -226,7 +226,7 @@ export function initPanels() {
   $('#resetpos').addEventListener('click', resetPanels);
   $('#libtg').addEventListener('click', () => { if (narrow()) { sheet.lib = !sheet.lib; sheet.inst = false } else prefs.show.lib = !prefs.show.lib; savePrefs(); applyShow() });
   $('#insttg').addEventListener('click', () => { if (narrow()) { sheet.inst = !sheet.inst; sheet.lib = false } else prefs.show.inst = !prefs.show.inst; savePrefs(); applyShow() });
-  $('#tb').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; if (b.dataset.tool === 'probes') { if (A.tool === 'probes') cancelProbes(); else probeTool('both') } else setTool(b.dataset.tool) });
+  $('#tb').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; if (b.dataset.tool === 'probes') { if (A.tool === 'probes') cancelProbes(); else probeTool('both') } else if (b.dataset.tool === 'wire') setTool(['wire', 'pencil'].includes(A.tool) ? A.tool : A.wire.mode === 'pencil' ? 'pencil' : 'wire'); else setTool(b.dataset.tool) });
   $('#undo').addEventListener('click', undo);
   $('#chkpill').addEventListener('click', () => openBottom('chk'));
   for (const id of Object.keys(EXM)) $('#' + id).addEventListener('click', () => openEx(id));

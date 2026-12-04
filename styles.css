@@ -121,7 +121,7 @@ details.pop.placed > .popc { visibility: visible }
 .bhandle { cursor: grab } .bhandle rect { fill: var(--panel); stroke: var(--line2) } .bhandle text { fill: var(--ink2); font: 500 11px Inter, sans-serif; pointer-events: none }
 .bhandle.on rect { fill: var(--acc); stroke: var(--acc) } .bhandle.on text { fill: #fff }
 .bsel { fill: none; stroke: var(--acc); stroke-width: 2; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke } .bsel.first { stroke: #f59e0b }
-.whandle { fill: #fff; stroke: #4f46e5; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move } .whandle.end { fill: #4f46e5; stroke: #fff }
+.whandle { fill: #fff; stroke: #4f46e5; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move } .whandle.end { fill: #4f46e5; stroke: #fff } .whandle.ghost { fill: #fff; fill-opacity: .9; stroke-dasharray: 2.5 1.5; cursor: grab } .wtip { fill: #c9ccd1; stroke: #4b5057; stroke-width: .8; pointer-events: none }
 .stroke { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .75; vector-effect: non-scaling-stroke; pointer-events: none }
 .marq { fill: rgba(79, 70, 229, .1); stroke: #4f46e5; stroke-width: 1.2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none }
 .endmark { fill: none; stroke: #4f46e5; stroke-width: 2.5; vector-effect: non-scaling-stroke; pointer-events: none }

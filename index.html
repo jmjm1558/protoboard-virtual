@@ -91,8 +91,8 @@
  <div class="toolbar" id="tb" role="toolbar" aria-label="Herramientas">
   <button class="mob" id="libtg" title="Biblioteca de componentes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Componentes</span></button>
   <button data-tool="sel" class="on" title="Seleccionar y mover piezas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l12 8.5-5.2 1.2L10 19z"/></svg><span>Seleccionar</span></button>
-  <button data-tool="wire" title="Cable con dos clics"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C5 6 19 6 19 18"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg><span>Cable</span></button>
-  <button data-tool="pencil" title="Dibujar el cable a mano"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span>Lápiz</span></button>
+  <button data-tool="wire" title="Cable: entre dos puntos o dibujado a mano (C)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18C5 6 19 6 19 18"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg><span>Cable</span></button>
+  
   <button data-tool="probes" title="Poner las sondas del osciloscopio: CH1 y luego CH2"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l5-5M10 14l7-7 2 2-7 7z"/><path d="M15 5l4 4"/></svg><span>Sondas</span></button>
   <button data-tool="pan" title="Mover la mesa (también con el botón del medio o Espacio)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg><span>Mover mesa</span></button>
   <button data-tool="rotb" title="Girar una placa 90°"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Girar placa</span></button>
@@ -105,7 +105,7 @@
  </div>
 
  <div class="float wirepop" id="wirepop" hidden role="toolbar" aria-label="Opciones del cable">
-  <div class="segc" role="radiogroup" aria-label="Modo"><button data-wmode="wire">Dos clics</button><button data-wmode="pencil">Lápiz</button></div>
+  <div class="segc" role="radiogroup" aria-label="Modo"><button data-wmode="wire" title="Un clic en cada punta">Entre dos puntos</button><button data-wmode="pencil" title="Dibuja la ruta a mano">Dibujar</button></div>
   <div class="segc" role="radiogroup" aria-label="Forma"><button data-wshape="recta">Recta</button><button data-wshape="curva">Curva</button></div>
   <div class="sw" id="swatches" role="group" aria-label="Color"></div>
   <label class="ck" title="Rojo si llega a un + de la fuente, negro si llega a GND; si no, el color elegido."><input type="checkbox" id="wauto"> Color automático</label>

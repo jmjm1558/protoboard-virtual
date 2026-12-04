@@ -37,7 +37,7 @@ function frame(now) {
 }
 export function setPlay(v) {
   run.on = v; const b = $('#play'); b.classList.toggle('on', v); b.innerHTML = ico(v ? 'pause' : 'play', 'fillc') + `<span>${v ? 'Pausa' : 'Simular'}</span>`; b.setAttribute('aria-pressed', v ? 'true' : 'false');
-  $('#board').classList.toggle('live', v); if (v && !run.raf) { run.last = performance.now(); run.rate = 1; run.raf = requestAnimationFrame(frame) } showTime(); scopeCtl()
+  $('#board').classList.toggle('live', v); if (v && !run.raf) { run.last = performance.now(); run.rate = 1; shown.slow = false; shown.at = 0; run.raf = requestAnimationFrame(frame) } showTime(); scopeCtl()
 }
 // después de cada render: si el circuito cambió, el tiempo vuelve a cero (DC); si no, el brillo en vivo se repinta
 export function afterRenderScope() { if (run.eng && run.key !== circuitKey()) { run.eng = null; resetAcq() } applyLive(); scopeCtl(); showTime() }
@@ -52,11 +52,20 @@ function applyLive() {
 const fT = t => { const a = Math.abs(t); return a >= 1 ? +t.toPrecision(4) + ' s' : a >= 1e-3 ? +(t * 1e3).toPrecision(4) + ' ms' : a >= 1e-6 ? +(t * 1e6).toPrecision(4) + ' µs' : +(t * 1e9).toPrecision(4) + ' ns' };
 const fVv = v => { const a = Math.abs(v); return a >= 1 ? v.toFixed(a >= 10 ? 2 : 3) + ' V' : a >= 1e-3 ? +(v * 1e3).toPrecision(3) + ' mV' : (v * 1e3).toFixed(2) + ' mV' };
 const fDiv = v => v >= 1 ? v + ' V' : +(v * 1e3).toPrecision(3) + ' mV', fTd = t => t >= 1 ? t + ' s' : t >= 1e-3 ? +(t * 1e3).toPrecision(3) + ' ms' : t >= 1e-6 ? +(t * 1e6).toPrecision(3) + ' µs' : +(t * 1e9).toPrecision(3) + ' ns';
-function scaleText() { if (!run.eng) return ''; const r = run.rate; if (!run.on) return 'en pausa'; if (r >= .95) return 'tiempo real'; return `cámara lenta: 1 s real = ${fT(r)} simulados` }
+// velocidad que se muestra: cambia de estado con margen (lento bajo 90 %, real sobre 97 %) y el número se
+// actualiza una vez por segundo en pasos de 5 %, para que el texto no salte en cada cuadro
+const shown = { slow: false, pct: 100, r: 1, at: 0 };
+function updateShownRate() {
+  const r = run.rate, now = performance.now();
+  if (shown.slow ? r > .97 : r < .9) { shown.slow = !shown.slow; shown.at = 0 }
+  if (now - shown.at > 1000) { shown.at = now; shown.r = r; shown.pct = Math.round(r * 20) * 5 }
+}
+function scaleText() { if (!run.eng) return ''; if (!run.on) return 'en pausa'; if (!shown.slow) return 'tiempo real'; const p = shown.pct; return p >= 5 ? `cámara lenta: va al ${p} % de la velocidad real` : `cámara lenta: 1 s real = ${fT(+shown.r.toPrecision(1))} simulados` }
 // tiempo que corre en vivo: siempre los mismos decimales, para que el texto no cambie de ancho en cada cuadro
 const fTlive = t => t >= 1 ? t.toFixed(2) + ' s' : (t * 1e3).toFixed(1) + ' ms';
 function showTime() {
-  $('#simt').textContent = run.eng ? `t = ${fTlive(run.eng.t)}${run.on && run.rate < .95 ? ' · lento' : ''}` : 'DC · sin simular';
+  if (run.on) updateShownRate();
+  $('#simt').textContent = run.eng ? `t = ${fTlive(run.eng.t)}${run.on && shown.slow ? ' · lento' : ''}` : 'DC · sin simular';
   const o = $('#ostat'); o.replaceChildren(...(run.eng ? [el('span', {}, 'Tiempo simulado: ', el('b', { class: 'mono', text: fTlive(run.eng.t) }), ` · paso ${fT(run.eng.dt)}`), el('span', { text: scaleText() + (run.tau && run.on && A.st.comps.some(k => k.type === 'led') ? ' · LED con brillo promedio (más de 25 Hz)' : '') })] : [el('span', { text: 'Sin simular: la mesa muestra el DC. Pulsa Simular para correr la señal.' })]))
 }
 /* adquisición: modo rodante si la pantalla dura medio segundo o más; si no, barrido disparado (disparo en el centro, modo auto) */

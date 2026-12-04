@@ -86,6 +86,8 @@ const lead = (a, b) => `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}"
 // puntos de control del cable en la mesa: punta, puntos intermedios (relativos a las puntas) y punta
 export function wirePts(k, st = A.st) { const a = pos(k.legs[0], st), b = pos(k.legs[1], st); return [a, ...(k.pts || []).map(p => fromRel(a, b, p)), b] }
 export function wireShown(k, st = A.st) { const Q = wirePts(k, st); return k.shape === 'recta' && Q.length > 2 ? orthoSnap(Q) : Q }
+// punto medio del cable tal como se dibuja: en un cable curvo sin puntos es el punto medio del arco
+function curveMid(a, b) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, bow = Math.min(40, Math.max(8, len / 5)), nx = (a[1] - b[1]) / len, ny = (b[0] - a[0]) / len, sg = ny > 0 ? -1 : 1, c = [(a[0] + b[0]) / 2 + sg * nx * bow, (a[1] + b[1]) / 2 + sg * ny * bow]; return [.25 * a[0] + .5 * c[0] + .25 * b[0], .25 * a[1] + .5 * c[1] + .25 * b[1]] }
 function wirePath(k) {
   const Q = wireShown(k);
   if (k.shape === 'recta') return polyPath(Q);
@@ -140,7 +142,7 @@ function probesSvg() {
 const handleT = (x, y) => `translate(${x} ${y}) scale(${+(1 / A.view.z).toFixed(4)})`, handleR = () => Math.max(3, 6 / A.view.z);
 function rescaleHandles() {
   for (const h of world.querySelectorAll('.bhandle')) h.setAttribute('transform', handleT(+h.dataset.x, +h.dataset.y));
-  const r = handleR(); for (const c of world.querySelectorAll('.whandle')) c.setAttribute('r', f1(c.classList.contains('end') ? r * .85 : r))
+  const r = handleR(); for (const c of world.querySelectorAll('.whandle')) c.setAttribute('r', f1(c.classList.contains('end') ? r * .85 : c.classList.contains('ghost') ? r * .75 : r))
 }
 function handlesSvg() {
   let s = '';
@@ -151,6 +153,8 @@ function handlesSvg() {
   }
   const k = A.sel; if (k && k.type === 'wire' && A.tool === 'sel') {
     const Q = wireShown(k), r = handleR();
+    // agarraderas a la mitad de cada tramo: al arrastrar una nace un punto nuevo y el cable cambia de forma
+    const C = wirePts(k); if ((k.pts || []).length < 20) for (let j = 0; j < C.length - 1; j++) { const m = C.length === 2 && k.shape !== 'recta' ? curveMid(C[0], C[1]) : [(C[j][0] + C[j + 1][0]) / 2, (C[j][1] + C[j + 1][1]) / 2]; s += `<circle class="whandle ghost" data-ins="${j}" cx="${f1(m[0])}" cy="${f1(m[1])}" r="${f1(r * .75)}"><title>Arrastra para darle forma al cable</title></circle>` }
     Q.forEach((q, i) => { const end = i === 0 || i === Q.length - 1; s += `<circle class="whandle${end ? ' end' : ''}" data-i="${end ? (i ? 'b' : 'a') : i - 1}" cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(end ? r * .85 : r)}"/>` })
   }
   return s
@@ -161,6 +165,8 @@ function drawWorld() {
   let s = benchSvg(st);
   for (const b of st.boards) if (BOARD_TYPES[b.type]) s += boardSvg(b, occ, sim);
   for (const k of zOrder(st.comps)) s += compSvg(k, sim.ledI);
+  // punta metálica de cada cable encima de todo: siempre se ve en qué hueco entra, aunque otro cable pase por encima
+  for (const k of st.comps) if (k.type === 'wire') for (const h of k.legs) { if (TERMS.includes(h)) continue; const q = pos(h, st); s += `<circle class="wtip" cx="${f1(q[0])}" cy="${f1(q[1])}" r="2.4"/>` }
   s += probesSvg() + handlesSvg();
   world.innerHTML = s; drawMini()
 }
@@ -180,7 +186,7 @@ function miniGo(e) { const p = mini.createSVGPoint(); p.x = e.clientX; p.y = e.c
 
 /* ---------- herramientas ---------- */
 export function syncTools() {
-  $$('[data-tool]').forEach(x => { const on = x.dataset.tool === A.tool || (x.dataset.tool === 'probes' && /^probe[12s]$/.test(A.tool)); x.classList.toggle('on', on); if (x.matches('button')) x.setAttribute('aria-pressed', on ? 'true' : 'false') });
+  $$('[data-tool]').forEach(x => { const on = x.dataset.tool === A.tool || (x.dataset.tool === 'wire' && A.tool === 'pencil') || (x.dataset.tool === 'probes' && /^probe[12s]$/.test(A.tool)); x.classList.toggle('on', on); if (x.matches('button')) x.setAttribute('aria-pressed', on ? 'true' : 'false') });
   $('#pr')?.classList.toggle('on', A.tool === 'probeR'); $('#pb')?.classList.toggle('on', A.tool === 'probeB');
   const pw = $('#wirepop'); if (pw && !['wire', 'pencil'].includes(A.tool)) pw.hidden = true;
   $$('[data-wmode]').forEach(b => b.classList.toggle('on', b.dataset.wmode === A.tool));
@@ -279,6 +285,7 @@ function initPointer() {
       stroke = { pts: [[p.x, p.y]], h, el: pl, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } return
     }
     if (A.tool !== 'sel') { if (e.pointerType === 'touch' && !e.target.closest('[data-h],[data-board]')) startPan(e); return }
+    const gh = e.target.closest('.whandle.ghost'); if (gh && A.sel) { const k = A.sel, j = +gh.dataset.ins, C = wirePts(k); push(); k.pts = k.pts || []; k.pts.splice(j, 0, toRel(C[0], C.at(-1), [p.x, p.y]).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4))); hd = { k, i: String(j), sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: true }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } render(); return }
     const hh = e.target.closest('.whandle'); if (hh && A.sel) { hd = { k: A.sel, i: hh.dataset.i, sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: false }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } return }
     const kn = e.target.closest('.knob'); if (kn) { const k = A.st.comps.find(c => c.id === +kn.dataset.knob); if (k) { const [cx, cy] = potKnob(k); knob = { k, la: Math.atan2(p.y - cy, p.x - cx), acc: 0, p0: k.pos, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } } return }
     const g = e.target.closest('.comp'); if (g) { const k = A.st.comps.find(c => c.id === +g.dataset.id); if (k) drag = { k, g, x0: p.x, y0: p.y, dx: 0, dy: 0, mv: false, id: e.pointerId, sx: e.clientX, sy: e.clientY }; return }

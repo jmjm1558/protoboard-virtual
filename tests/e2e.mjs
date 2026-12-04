@@ -54,17 +54,26 @@ try {
 
   /* 3) lápiz: un trazo torcido queda como cable entre los huecos más cercanos a sus puntas */
   console.log('== lápiz y cable de dos clics');
-  await p.click('#tadd'); await p.click('#tb [data-tool="pencil"]');
+  await p.click('#tadd'); await p.click('#tb [data-tool="wire"]'); await p.click('[data-wmode="pencil"]');
+  ok(await p.$eval('#tb [data-tool="wire"]', e => e.classList.contains('on')) && !(await p.$('#tb [data-tool="pencil"]')), 'un solo botón Cable: queda marcado en el modo Dibujar');
   const [ax, ay] = await center(p, '[data-h="B1:a10"]'), [bx, by] = await center(p, '[data-h="B1:j20"]');
   await p.mouse.move(ax + 3, ay - 2); await p.mouse.down();
   for (let i = 1; i <= 30; i++) { const t = i / 30; await p.mouse.move(ax + 3 + (bx - ax - 5) * t + 25 * Math.sin(Math.PI * t), ay - 2 + (by - ay + 4) * t - 20 * Math.sin(Math.PI * t)) }
   await p.mouse.up(); await p.waitForTimeout(100);
   let s = await st(p), w = s.comps.find(k => k.type === 'wire');
   ok(w && w.legs.join() === 'B1:a10,B1:j20' && w.shape === 'recta', `lápiz: cable ${w?.name} de ${w?.legs.join(' a ')} (forma ${w?.shape}, ${w?.pts?.length || 0} puntos de forma)`);
-  await p.click('#tb [data-tool="wire"]'); await p.click('[data-h="B1:c30"]'); await p.click('[data-h="B1:h40"]');
+  await p.click('[data-wmode="wire"]'); await p.click('[data-h="B1:c30"]'); await p.click('[data-h="B1:h40"]');
   s = await st(p); ok(s.comps.some(k => k.type === 'wire' && k.legs.join() === 'B1:c30,B1:h40'), 'cable de dos clics de B1:c30 a B1:h40');
   await p.click('[data-h="CH1+"]'); await p.click('[data-h="B1:tp12"]');
   s = await st(p); ok(s.comps.find(k => k.legs?.join() === 'CH1+,B1:tp12')?.color === '#d62828', 'color automático: el cable de CH1+ al bus sale rojo');
+  await p.keyboard.press('Escape');
+  // cualquier cable se moldea: al seleccionarlo aparece una agarradera a la mitad de cada tramo
+  await p.click('#tb [data-tool="sel"]').catch(() => {}); if (await p.$eval('#tb [data-tool="sel"]', e => !e.classList.contains('on'))) await p.click('#tb [data-tool="sel"]');
+  { const wid = (await st(p)).comps.find(k => k.legs?.join() === 'B1:c30,B1:h40').id; await p.evaluate(id => { const g = document.querySelector(`#world .comp.wire[data-id="${id}"] .whit`), r = g.getBoundingClientRect(); window.__w = [r.x, r.y, r.width, r.height] }, wid);
+    const n0 = (await st(p)).comps.find(k => k.id === wid).pts?.length || 0; await p.dispatchEvent(`#world .comp.wire[data-id="${wid}"] .whit`, 'click');
+    const gb = await p.locator('.whandle.ghost').first().boundingBox(); ok(!!gb, 'cable seleccionado: tiene agarradera a la mitad');
+    if (gb) { await p.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await p.mouse.down(); await p.mouse.move(gb.x + 40, gb.y - 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100) }
+    const w2 = (await st(p)).comps.find(k => k.id === wid); ok((w2.pts?.length || 0) === n0 + 1 && w2.legs.join() === 'B1:c30,B1:h40', `arrastrar la agarradera agrega un punto de forma (${n0} a ${w2.pts?.length || 0}) y las puntas no se mueven`) }
   await p.keyboard.press('Escape');
 
   /* 4) segunda placa, girarla y unir buses */
