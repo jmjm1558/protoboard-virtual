@@ -4,13 +4,13 @@
 import { A, $, $$, el, ico, render, prompt, setStatus, clearSel, emit, on } from './app.js';
 import { CATALOG, BOARD_TYPES, CHIPS, WCOL, BANDS, CN, fmtR, parseR, inTxt, sanitize } from '../core/index.js';
 import * as EX from '../core/examples.js';
-import { setTool, probeTool, cancelProbes, addBoardType, fitView, zoomAt, undo, setSpace, applyView } from './mesa.js';
+import { setTool, probeTool, cancelProbes, addBoardType, fitView, zoomAt, undo, setSpace, applyView, setNames } from './mesa.js';
 import { act, delSel } from './info.js';
 import { openTab, syncOut, switchTab, renderTabs } from './tabs.js';
 import { autoset } from './scope.js';
 
 const UKEY = 'proto-ui-v1', PANELS = ['lib', 'inst', 'tools', 'mini', 'bottom', 'status'];
-const defPrefs = () => ({ theme: 'system', show: { lib: true, inst: true, tools: true, mini: true, bottom: true, status: true }, focus: false, pos: {}, col: {}, bh: 230, bt: 'chk', bcol: false, libcol: {}, wire: { color: '#13894f', auto: true, shape: 'recta' } });
+const defPrefs = () => ({ theme: 'system', show: { lib: true, inst: true, tools: true, mini: true, bottom: true, status: true }, focus: false, pos: {}, col: {}, bh: 230, bt: 'chk', bcol: false, libcol: {}, wire: { color: '#13894f', auto: true, shape: 'recta', snap: 'huecos' }, names: true });
 export let prefs = defPrefs();
 function loadPrefs() {
   try {
@@ -21,10 +21,10 @@ function loadPrefs() {
     for (const [k, v] of Object.entries(o.col || {})) if (/^[a-z]{2,4}$/.test(k)) prefs.col[k] = !!v;
     for (const [k, v] of Object.entries(o.libcol || {})) if (/^[a-z]{1,8}$/.test(k)) prefs.libcol[k] = !!v;
     prefs.bh = Number.isFinite(o.bh) ? Math.max(90, Math.min(700, o.bh)) : d.bh; prefs.bt = ['conn', 'chk', 'pins', 'warn', 'exp'].includes(o.bt) ? o.bt : d.bt; prefs.bcol = !!o.bcol;
-    const w = o.wire || {}; prefs.wire = { color: WCOL[w.color] ? w.color : d.wire.color, auto: typeof w.auto === 'boolean' ? w.auto : true, shape: w.shape === 'curva' ? 'curva' : 'recta', mode: w.mode === 'pencil' ? 'pencil' : 'wire' }
+    const w = o.wire || {}; prefs.wire = { color: WCOL[w.color] ? w.color : d.wire.color, auto: typeof w.auto === 'boolean' ? w.auto : true, shape: w.shape === 'curva' ? 'curva' : 'recta', mode: w.mode === 'pencil' ? 'pencil' : 'wire', snap: w.snap === 'libre' ? 'libre' : 'huecos' }; prefs.names = o.names !== false
   } catch (e) { }
 }
-export function savePrefs() { prefs.wire = { ...A.wire }; try { localStorage.setItem(UKEY, JSON.stringify(prefs)) } catch (e) { } }
+export function savePrefs() { prefs.wire = { ...A.wire }; prefs.names = A.names; try { localStorage.setItem(UKEY, JSON.stringify(prefs)) } catch (e) { } }
 
 /* ---------- tema, paneles visibles y modo enfoque ---------- */
 function applyTheme() { document.documentElement.dataset.theme = prefs.theme; $$('[data-theme-set]').forEach(b => { const on = b.dataset.themeSet === prefs.theme; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false') }) }
@@ -159,9 +159,10 @@ function initLibrary() {
 /* ---------- menú del cable ---------- */
 function initWirePop() {
   const sw = $('#swatches'); for (const [c, n] of Object.entries(WCOL)) { const b = el('button', { class: 'swb', 'data-color': c, title: n, 'aria-label': n }); b.style.setProperty('--c', c); sw.append(b) }
-  const sync = () => { $$('.swb').forEach(b => b.classList.toggle('on', b.dataset.color === A.wire.color)); $$('[data-wshape]').forEach(b => b.classList.toggle('on', b.dataset.wshape === A.wire.shape)); $('#wauto').checked = A.wire.auto };
+  const sync = () => { $$('.swb').forEach(b => b.classList.toggle('on', b.dataset.color === A.wire.color)); $$('[data-wshape]').forEach(b => b.classList.toggle('on', b.dataset.wshape === A.wire.shape)); $('#wauto').checked = A.wire.auto; $$('[data-wsnap]').forEach(b => b.classList.toggle('on', b.dataset.wsnap === A.wire.snap)) };
   $('#wirepop').addEventListener('click', e => {
-    const c = e.target.closest('[data-color]'), s = e.target.closest('[data-wshape]'), m = e.target.closest('[data-wmode]');
+    const c = e.target.closest('[data-color]'), s = e.target.closest('[data-wshape]'), m = e.target.closest('[data-wmode]'), sn = e.target.closest('[data-wsnap]');
+    if (sn) A.wire.snap = sn.dataset.wsnap;
     if (c) A.wire.color = c.dataset.color; if (s) A.wire.shape = s.dataset.wshape; if (m) { A.wire.mode = m.dataset.wmode; if (A.tool !== m.dataset.wmode) setTool(m.dataset.wmode) }
     if (e.target.closest('#wpx')) $('#wirepop').hidden = true; sync(); savePrefs()
   });
@@ -211,6 +212,7 @@ function initKeys() {
     if (e.altKey) return;
     if ((e.key === 'r' || e.key === 'R') && (A.sel || A.selBoard)) return act(A.sel ? 'rot' : 'brot');
     if (e.key === 'f' || e.key === 'F') return setFocus(!prefs.focus);
+    if (e.key === 'n' || e.key === 'N') return setNames(!A.names);
     if (e.key === '+' || e.key === '=') return zoomAt(1.2); if (e.key === '-') return zoomAt(1 / 1.2); if (e.key === '0') return fitView();
     const T = { v: 'sel', c: 'wire', l: 'pencil', h: 'pan', s: 'probes' }[e.key]; if (T) { if (T === 'probes') probeTool('both'); else setTool(T) }
   });
@@ -218,7 +220,9 @@ function initKeys() {
 }
 
 export function initPanels() {
-  loadPrefs(); A.wire = { ...prefs.wire }; applyTheme();
+  loadPrefs(); A.wire = { ...prefs.wire }; applyTheme(); A.names = prefs.names !== false; $('#board').classList.toggle('names-off', !A.names); $('#namesck').checked = A.names;
+  $('#namesck').addEventListener('change', e => setNames(e.target.checked));
+  on('names', () => { $('#namesck').checked = A.names; savePrefs(); setStatus(A.names ? 'Nombres visibles.' : 'Nombres escondidos. La flechita de la placa o la tecla N los vuelve a mostrar.') });
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => { prefs.theme = b.dataset.themeSet; savePrefs(); applyTheme() }));
   $$('[data-show]').forEach(c => c.addEventListener('change', () => { prefs.show[c.dataset.show] = c.checked; savePrefs(); applyShow() }));
   $$('[data-hide]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.hide; if (narrow()) sheet[k] = false; else prefs.show[k] = false; savePrefs(); applyShow() }));

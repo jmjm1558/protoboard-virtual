@@ -7,7 +7,7 @@ import {
   pinsOf, legsOf, nodeOf, nodeName, holeLabel, validHole, chipLegs, check1, check2, check3, check4, autoName, sanitizeReport, cleanText, LIMITS, isTerm,
 } from '../core/index.js';
 import { moved, rotated, dupGroup } from './ops.js';
-import { rotateB, deleteBoard } from './mesa.js';
+import { rotateB, deleteBoard, snapWire } from './mesa.js';
 import { allTabsJSON, mkTab, uniq, syncOut, syncIn, renderTabs, openTab, tabName } from './tabs.js';
 
 export function netInfo(net) { const ph = new Set(), mem = []; for (const p of A.sim.pins) if (p.net === net) { ph.add(p.kind !== 'term' ? nodeOf(p.h, A.st) : p.h); if (p.kind !== 'wire') mem.push(p.label) } return { ph: [...ph], mem } }
@@ -94,6 +94,7 @@ export function act(a) {
   if (a === 'rot') { const n = rotated(sel); if (!n) return setStatus(sel.legs?.some(h => TERMS.includes(h)) ? 'Un cable que llega a la fuente no se gira: arrastra la punta para moverla.' : 'Girada no cabe ahí. Muévela primero arrastrándola.', 'bad'); push(); delete sel.pts; Object.assign(sel, n) }
   if (a === 'swap') { if (sel.type === 'chip') return; push(); sel.legs = [...sel.legs].reverse(); if (sel.pts) sel.pts = sel.pts.slice().reverse().map(([t, n]) => [+(1 - t).toFixed(4), +(-n).toFixed(4)]) }
   if (a === 'shape') { if (sel.type !== 'wire') return; push(); sel.shape = sel.shape === 'recta' ? 'curva' : 'recta' }
+  if (a === 'snap') { if (sel.type !== 'wire') return; if (!sel.pts || !sel.pts.length) return setStatus(`${sel.name} no tiene puntos de forma: arrastra la agarradera de la mitad para crear uno.`); push(); const old = A.wire.snap; A.wire.snap = 'huecos'; snapWire(sel); A.wire.snap = old; if (!sel.pts.length) delete sel.pts }
   if (a === 'dup') { const c = dupGroup([sel]); if (!c) return setStatus('No hay espacio al lado para la copia.', 'bad'); push(); const n = c[0]; n.id = st.seq++; n.name = autoName(n, st.comps); st.comps.push(n); setSel([n]) }
   render(); prompt()
 }
@@ -102,11 +103,11 @@ function placeCtx() {
   const b = A.tool === 'sel' && !A.msel.size && A.selBoard;
   if ((!A.msel.size && !b) || A.tool !== 'sel') { c.hidden = true; return }
   const one = !!sel, show = (a, v) => { c.querySelector(`[data-a=${a}]`).hidden = !v };
-  for (const a of ['rot', 'dup', 'swap', 'shape', 'front', 'back', 'edit', 'del']) show(a, !b);
+  for (const a of ['rot', 'dup', 'swap', 'shape', 'snap', 'front', 'back', 'edit', 'del']) show(a, !b);
   show('brot', b); show('bdel', b);
   if (!b) {
     c.querySelector('[data-a=rot]').textContent = sel?.type === 'chip' ? 'Girar 180°' : 'Girar 90°'; show('rot', one); show('edit', one);
-    show('swap', one && sel.type !== 'chip'); show('shape', one && sel.type === 'wire'); if (one && sel.type === 'wire') c.querySelector('[data-a=shape]').textContent = sel.shape === 'recta' ? 'Forma: curva' : 'Forma: recta';
+    show('swap', one && sel.type !== 'chip'); show('shape', one && sel.type === 'wire'); show('snap', one && sel.type === 'wire' && !!(sel.pts && sel.pts.length)); if (one && sel.type === 'wire') c.querySelector('[data-a=shape]').textContent = sel.shape === 'recta' ? 'Forma: curva' : 'Forma: recta';
     c.querySelector('[data-a=dup]').textContent = one ? 'Duplicar' : `Duplicar ${A.msel.size}`; c.querySelector('[data-a=del]').textContent = one ? 'Borrar' : `Borrar ${A.msel.size}`
   }
   c.hidden = false

@@ -74,6 +74,12 @@ try {
     const gb = await p.locator('.whandle.ghost').first().boundingBox(); ok(!!gb, 'cable seleccionado: tiene agarradera a la mitad');
     if (gb) { await p.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await p.mouse.down(); await p.mouse.move(gb.x + 40, gb.y - 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(100) }
     const w2 = (await st(p)).comps.find(k => k.id === wid); ok((w2.pts?.length || 0) === n0 + 1 && w2.legs.join() === 'B1:c30,B1:h40', `arrastrar la agarradera agrega un punto de forma (${n0} a ${w2.pts?.length || 0}) y las puntas no se mueven`) }
+  { const hp = await p.evaluate(id => { const c = document.querySelector('.whandle:not(.ghost):not(.end)'); if (!c) return null; const q = c.getBoundingClientRect(), x = q.x + q.width / 2, y = q.y + q.height / 2; let best = 1e9; for (const h of document.querySelectorAll('[data-h^="B1:"]')) { const r = h.getBoundingClientRect(); best = Math.min(best, Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y)) } return best }, 0);
+    ok(hp !== null && hp < 1, `Sobre los huecos: el punto nuevo quedó en el centro de un hueco (a ${hp?.toFixed(2)} px)`) }
+  // nombres: la tecla N los esconde (piezas, chip y etiqueta de la placa) y los vuelve a mostrar
+  await p.keyboard.press('Escape'); await p.keyboard.press('n'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => document.querySelector('#board').classList.contains('names-off') && document.querySelector('.bhandle text').textContent === 'B1'), 'tecla N: nombres escondidos y la placa queda como B1');
+  await p.keyboard.press('n'); await p.waitForTimeout(100); ok(await p.evaluate(() => !document.querySelector('#board').classList.contains('names-off')), 'tecla N otra vez: nombres visibles');
   await p.keyboard.press('Escape');
 
   /* 4) segunda placa, girarla y unir buses */

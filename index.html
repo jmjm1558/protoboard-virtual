@@ -35,6 +35,7 @@
    <label class="ck"><input type="checkbox" data-show="mini"> Vista general</label>
    <label class="ck"><input type="checkbox" data-show="bottom"> Panel inferior</label>
    <label class="ck"><input type="checkbox" data-show="status"> Barra de estado</label>
+   <label class="ck"><input type="checkbox" id="namesck"> Nombres de piezas y placas <kbd>N</kbd></label>
    <button id="focusb" class="wide">Modo enfoque <kbd>F</kbd></button>
    <button id="resetpos" class="wide">Devolver los paneles a su lugar</button>
    <span class="ptitle">Mesa</span>
@@ -53,7 +54,7 @@
 
  <div class="stwrap" id="stwrap">
   <div id="status" role="status" aria-live="polite">Cargando…</div>
-  <div id="ctx" hidden role="toolbar" aria-label="Acciones de la pieza"><button data-a="rot">Girar</button><button data-a="dup">Duplicar</button><button data-a="swap">Invertir patas</button><button data-a="shape">Forma: curva</button><button data-a="front" title="Traer al frente">Al frente</button><button data-a="back" title="Enviar atrás">Atrás</button><button data-a="edit">Editar</button><button data-a="del" class="x">Borrar</button><button data-a="brot">Girar placa</button><button data-a="bdel" class="x">Borrar placa</button></div>
+  <div id="ctx" hidden role="toolbar" aria-label="Acciones de la pieza"><button data-a="rot">Girar</button><button data-a="dup">Duplicar</button><button data-a="swap">Invertir patas</button><button data-a="shape">Forma: curva</button><button data-a="snap" title="Pone los puntos de forma de este cable en el centro de los huecos">Sobre los huecos</button><button data-a="front" title="Traer al frente">Al frente</button><button data-a="back" title="Enviar atrás">Atrás</button><button data-a="edit">Editar</button><button data-a="del" class="x">Borrar</button><button data-a="brot">Girar placa</button><button data-a="bdel" class="x">Borrar placa</button></div>
   <form id="ed" hidden></form>
  </div>
 
@@ -107,6 +108,7 @@
  <div class="float wirepop" id="wirepop" hidden role="toolbar" aria-label="Opciones del cable">
   <div class="segc" role="radiogroup" aria-label="Modo"><button data-wmode="wire" title="Un clic en cada punta">Entre dos puntos</button><button data-wmode="pencil" title="Dibuja la ruta a mano">Dibujar</button></div>
   <div class="segc" role="radiogroup" aria-label="Forma"><button data-wshape="recta">Recta</button><button data-wshape="curva">Curva</button></div>
+  <div class="segc" role="radiogroup" aria-label="Puntos de forma"><button data-wsnap="huecos" title="Cada punto de forma cae en el centro de un hueco">Sobre los huecos</button><button data-wsnap="libre" title="Los puntos quedan donde los sueltes">Libre</button></div>
   <div class="sw" id="swatches" role="group" aria-label="Color"></div>
   <label class="ck" title="Rojo si llega a un + de la fuente, negro si llega a GND; si no, el color elegido."><input type="checkbox" id="wauto"> Color automático</label>
   <button class="iconb" id="wpx" aria-label="Cerrar las opciones del cable" title="Cerrar"><svg class="i sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

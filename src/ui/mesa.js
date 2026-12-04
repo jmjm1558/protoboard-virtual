@@ -88,6 +88,13 @@ export function wirePts(k, st = A.st) { const a = pos(k.legs[0], st), b = pos(k.
 export function wireShown(k, st = A.st) { const Q = wirePts(k, st); return k.shape === 'recta' && Q.length > 2 ? orthoSnap(Q) : Q }
 // punto medio del cable tal como se dibuja: en un cable curvo sin puntos es el punto medio del arco
 function curveMid(a, b) { const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, bow = Math.min(40, Math.max(8, len / 5)), nx = (a[1] - b[1]) / len, ny = (b[0] - a[0]) / len, sg = ny > 0 ? -1 : 1, c = [(a[0] + b[0]) / 2 + sg * nx * bow, (a[1] + b[1]) / 2 + sg * ny * bow]; return [.25 * a[0] + .5 * c[0] + .25 * b[0], .25 * a[1] + .5 * c[1] + .25 * b[1]] }
+// "Sobre los huecos": los puntos de forma caen en el centro del hueco más cercano, como un cable que se apoya en la placa
+export function snapPt(x, y) { if (A.wire.snap !== 'huecos') return [x, y]; const h = nearestHole(A.st, x, y, P * 1.5); return h ? pos(h, A.st) : [x, y] }
+function snapRel(k, rel) { if (A.wire.snap !== 'huecos') return rel; const a = pos(k.legs[0], A.st), b = pos(k.legs[1], A.st), q = snapPt(...fromRel(a, b, rel)); return toRel(a, b, q).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4)) }
+// pone todos los puntos de un cable sobre los huecos y quita los repetidos
+export function snapWire(k) { if (!k.pts || !k.pts.length) return; const out = []; for (const r of k.pts.map(r => snapRel(k, r))) { const l = out.at(-1); if (!l || Math.abs(l[0] - r[0]) > 1e-4 || Math.abs(l[1] - r[1]) > 1e-4) out.push(r) } k.pts = out }
+// nombres de las piezas y etiquetas de las placas: se esconden todos juntos
+export function setNames(v) { A.names = !!v; $('#board').classList.toggle('names-off', !A.names); redrawWorld(); emit('names') }
 function wirePath(k) {
   const Q = wireShown(k);
   if (k.shape === 'recta') return polyPath(Q);
@@ -102,7 +109,7 @@ function chipSvg(k, cls) {
   const m = at(-9, wv / 2), m1 = [m[0] - 6 * v[0], m[1] - 6 * v[1]], m2 = [m[0] + 6 * v[0], m[1] + 6 * v[1]], sweep = u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0, ctr = at(len / 2, wv / 2);
   let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang > 90.5 || ang < -89.5) ang += 180;
   let s = `<g class="${cls}" data-id="${k.id}"><polygon points="${c}" fill="#1b1b1d" stroke="#1b1b1d" stroke-width="5" stroke-linejoin="round"/><path d="M${f1(m1[0])} ${f1(m1[1])} A6 6 0 0 ${sweep} ${f1(m2[0])} ${f1(m2[1])}" fill="#555"/>`
-    + `<text x="${f1(ctr[0])}" y="${f1(ctr[1])}" transform="rotate(${f1(ang)} ${f1(ctr[0])} ${f1(ctr[1])})" fill="#ddd" font-size="11" text-anchor="middle" dominant-baseline="middle">${esc(k.name)} ${esc(k.kind)}</text>`;
+    + `<text x="${f1(ctr[0])}" y="${f1(ctr[1])}" transform="rotate(${f1(ang)} ${f1(ctr[0])} ${f1(ctr[1])})" fill="#ddd" font-size="11" text-anchor="middle" dominant-baseline="middle" class="chipname">${esc(k.name)} ${esc(k.kind)}</text>`;
   L.forEach((p, i) => { const sg = i < hh ? 1 : -1, q = [p[0] + sg * 10 * v[0], p[1] + sg * 10 * v[1]]; s += `<text x="${f1(q[0])}" y="${f1(q[1])}" fill="#ffd23f" font-size="9" text-anchor="middle" dominant-baseline="middle" pointer-events="none">${i + 1}</text>` });
   return s + '</g>'
 }
@@ -147,9 +154,9 @@ function rescaleHandles() {
 function handlesSvg() {
   let s = '';
   for (const b of A.st.boards) {
-    const r = boardRect(b), def = BOARD_TYPES[b.type], sel = A.selBoard === b.id, first = A.joinFirst === b.id, txt = `${b.id} · ${def.name}${b.rot ? ` · ${b.rot}°` : ''}`, tw = txt.length * 6.4 + 22;
+    const r = boardRect(b), def = BOARD_TYPES[b.type], sel = A.selBoard === b.id, first = A.joinFirst === b.id, txt = A.names ? `${b.id} · ${def.name}${b.rot ? ` · ${b.rot}°` : ''}` : b.id, tw = txt.length * 6.4 + 22 + 18;
     if (sel || first) s += `<rect class="bsel${first ? ' first' : ''}" x="${r.x - 5}" y="${r.y - 5}" width="${r.w + 10}" height="${r.h + 10}" rx="10" pointer-events="none"/>`;
-    s += `<g class="bhandle${sel ? ' on' : ''}" data-board="${b.id}" data-x="${r.x}" data-y="${r.y}" transform="${handleT(r.x, r.y)}"><rect x="0" y="-27" width="${f1(tw)}" height="22" rx="6"/><text x="11" y="-12">${esc(txt)}</text></g>`
+    s += `<g class="bhandle${sel ? ' on' : ''}" data-board="${b.id}" data-x="${r.x}" data-y="${r.y}" transform="${handleT(r.x, r.y)}"><rect x="0" y="-27" width="${f1(tw)}" height="22" rx="6"/><text x="11" y="-12">${esc(txt)}</text><g class="bnames" transform="translate(${f1(tw - 14)} -16)"><title>${A.names ? 'Esconder' : 'Mostrar'} los nombres de las piezas y las placas (N)</title><rect x="-9" y="-9" width="18" height="18" rx="4"/><path d="${A.names ? 'M2 -4 L-2 0 L2 4' : 'M-2 -4 L2 0 L-2 4'}"/></g></g>`
   }
   const k = A.sel; if (k && k.type === 'wire' && A.tool === 'sel') {
     const Q = wireShown(k), r = handleR();
@@ -285,10 +292,11 @@ function initPointer() {
       stroke = { pts: [[p.x, p.y]], h, el: pl, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } return
     }
     if (A.tool !== 'sel') { if (e.pointerType === 'touch' && !e.target.closest('[data-h],[data-board]')) startPan(e); return }
-    const gh = e.target.closest('.whandle.ghost'); if (gh && A.sel) { const k = A.sel, j = +gh.dataset.ins, C = wirePts(k); push(); k.pts = k.pts || []; k.pts.splice(j, 0, toRel(C[0], C.at(-1), [p.x, p.y]).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4))); hd = { k, i: String(j), sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: true }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } render(); return }
+    const gh = e.target.closest('.whandle.ghost'); if (gh && A.sel) { const k = A.sel, j = +gh.dataset.ins, C = wirePts(k); push(); k.pts = k.pts || []; k.pts.splice(j, 0, toRel(C[0], C.at(-1), snapPt(p.x, p.y)).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4))); hd = { k, i: String(j), sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: true }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } render(); return }
     const hh = e.target.closest('.whandle'); if (hh && A.sel) { hd = { k: A.sel, i: hh.dataset.i, sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: false }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } return }
     const kn = e.target.closest('.knob'); if (kn) { const k = A.st.comps.find(c => c.id === +kn.dataset.knob); if (k) { const [cx, cy] = potKnob(k); knob = { k, la: Math.atan2(p.y - cy, p.x - cx), acc: 0, p0: k.pos, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } } return }
     const g = e.target.closest('.comp'); if (g) { const k = A.st.comps.find(c => c.id === +g.dataset.id); if (k) drag = { k, g, x0: p.x, y0: p.y, dx: 0, dy: 0, mv: false, id: e.pointerId, sx: e.clientX, sy: e.clientY }; return }
+    if (e.target.closest('.bnames')) { setNames(!A.names); eatClick(); return }
     const bh = e.target.closest('.bhandle'), bn = e.target.closest('.benchbg');
     if (bh || bn) { const o = bh ? A.st.boards.find(b => b.id === bh.dataset.board) : benchOf(A.st); if (o) bd = { o, bench: !bh, x0: o.x, y0: o.y, px: p.x, py: p.y, sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: false }; return }
     if (e.pointerType !== 'mouse') { if (!e.target.closest('[data-h]')) startPan(e); return }
@@ -303,7 +311,7 @@ function initPointer() {
     if (hd) {
       if (!hd.mv && far(e, hd)) { hd.mv = true; push() } if (!hd.mv) return; const p = wpt(e), k = hd.k;
       if (hd.i === 'a' || hd.i === 'b') { let m = over.querySelector('.endmark'); if (!m) { m = document.createElementNS(NS, 'circle'); m.setAttribute('class', 'endmark'); m.setAttribute('r', '7'); over.append(m) } const h = nearestHole(A.st, p.x, p.y, P * .9, true), q = h ? pos(h, A.st) : [p.x, p.y]; m.setAttribute('cx', q[0]); m.setAttribute('cy', q[1]); return }
-      const [a, b] = [pos(k.legs[0], A.st), pos(k.legs[1], A.st)]; k.pts[+hd.i] = toRel(a, b, [p.x, p.y]).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4)); later(); return
+      const [a, b] = [pos(k.legs[0], A.st), pos(k.legs[1], A.st)]; k.pts[+hd.i] = toRel(a, b, snapPt(p.x, p.y)).map(v => +Math.max(-50, Math.min(50, v)).toFixed(4)); later(); return
     }
     if (bd) {
       if (!bd.mv && far(e, bd)) { bd.mv = true; push() } if (!bd.mv) return; const p = wpt(e);
@@ -386,7 +394,7 @@ function finishStroke(s) {
   if (s.pts.length < 3 || !b) return setStatus(!b ? 'Suelta el trazo cerca de un hueco o de un borne: ahí queda la otra punta.' : 'Arrastra para dibujar el cable: empieza en un hueco y suelta en otro.', 'bad');
   if (b === s.h) return setStatus('Las dos puntas cayeron en el mismo hueco. Suelta más lejos.', 'bad');
   const legs = [s.h, b], k = { type: 'wire', legs, color: A.wire.auto ? autoWireColor(st, legs, A.wire.color) : A.wire.color, shape: A.wire.shape };
-  const pts = strokeToPts(s.pts, pos(s.h, st), pos(b, st), 6 / Math.max(.5, A.view.z)); if (pts.length) k.pts = pts;
+  const pts = strokeToPts(s.pts, pos(s.h, st), pos(b, st), 6 / Math.max(.5, A.view.z)); if (pts.length) { k.pts = pts; snapWire(k); if (!k.pts.length) delete k.pts }
   push(); k.id = st.seq++; k.name = autoName(k, st.comps); st.comps.push(k); render();
   setStatus(`${k.name} (${WCOL[k.color] || 'cable'}) de ${holeLabel(s.h, st)} a ${holeLabel(b, st)}${pts.length ? `, con ${pts.length} punto${pts.length > 1 ? 's' : ''} de forma` : ''}. Sigue dibujando o vuelve a Seleccionar.`, 'go'); eatClick()
 }

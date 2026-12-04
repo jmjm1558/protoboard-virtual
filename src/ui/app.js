@@ -8,7 +8,7 @@ export const A = {
   mm: { r: null, b: null, mode: 'V' }, sc: null, prevTool: 'sel', probeStep: 0, probeOne: false,
   tabs: [], cur: 0, view: { x: 0, y: 0, z: 1 }, fit: true,
   selBoard: null, joinFirst: null, lastProbes: null,
-  wire: { color: '#13894f', auto: true, shape: 'recta' },
+  wire: { color: '#13894f', auto: true, shape: 'recta', snap: 'huecos' }, names: true,
 };
 const hooks = []; let drawWorld = () => { };
 export const afterRender = fn => hooks.push(fn);
