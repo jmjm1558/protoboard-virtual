@@ -6,7 +6,7 @@ import {
   P, TERMS, BENCH, BOARD_TYPES, CHIPS, BB_ROWS, RAILS4, BB_RY, bbSY, PERF_ROWS, esc, genOf, SHAPES, fmtHz, capCode, capOf, bands, WCOL,
   pos, legsOf, chipLegs, boardHoles, localPos, localSize, boardTransform, boardRect, railCol, nodeOf, nodeName, holeLabel, nearestHole, benchOf, termPos,
   occupied, worldBBox, addBoard, rotateBoard, removeBoard, railJumpers, placeable, autoName, autoWireColor, parseR, parseC,
-  fromRel, toRel, strokeToPts, insertIndex, orthoSnap, polyPath, smoothPath, sampleSmooth, fV,
+  fromRel, toRel, strokeToPts, insertIndex, orthoSnap, polyPath, smoothPath, fV,
 } from '../core/index.js';
 import { chipAt, moved } from './ops.js';
 import { netInfo } from './info.js';
