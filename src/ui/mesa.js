@@ -104,6 +104,10 @@ function chipSvg(k, cls) {
   L.forEach((p, i) => { const sg = i < hh ? 1 : -1, q = [p[0] + sg * 10 * v[0], p[1] + sg * 10 * v[1]]; s += `<text x="${f1(q[0])}" y="${f1(q[1])}" fill="#ffd23f" font-size="9" text-anchor="middle" dominant-baseline="middle" pointer-events="none">${i + 1}</text>` });
   return s + '</g>'
 }
+// centro de la perilla del potenciómetro, el mismo que usa el dibujo
+function potKnob(k) { const L = legsOf(k).map(h => pos(h, A.st)); return [(L[0][0] + L[2][0]) / 2, Math.min(...L.map(p => p[1])) - 30] }
+// girar el potenciómetro desde la mesa: el giro va de 0 (extremo 1) a 1 en 270°, como uno real
+function setPot(k, v) { v = +Math.max(0, Math.min(1, v)).toFixed(3); if (v === k.pos) return; k.pos = v; render(); setStatus(`${k.name}: giro ${Math.round(v * 100)} %. Arrastra en círculo o usa la rueda; Deshacer vuelve atrás.`) }
 function compSvg(k, ledI) {
   const st = A.st, cls = `comp${A.msel.has(k.id) ? ' sel' : ''}`;
   if (k.type === 'chip') return chipSvg(k, cls);
@@ -116,7 +120,7 @@ function compSvg(k, ledI) {
   }
   if (k.type === 'pot') {
     const cx = (L[0][0] + L[2][0]) / 2, cy = Math.min(...L.map(p => p[1])) - 30; let t = `<g class="${cls}" data-id="${k.id}">`; L.forEach(p => t += lead(p, [cx + (p[0] - cx) * .3, cy + 10]));
-    return t + `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="17" fill="#b98d2b" stroke="#6b5014" stroke-width="2"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="8" fill="#c7c9cc"/><line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(cx + 8 * Math.cos(Math.PI * (.75 + 1.5 * k.pos)))}" y2="${f1(cy + 8 * Math.sin(Math.PI * (.75 + 1.5 * k.pos)))}" stroke="#333" stroke-width="2"/><text x="${f1(cx + 20)}" y="${f1(cy - 8)}" font-size="11" fill="#222" class="lbl">${esc(k.name)}</text></g>`
+    return t + `<g class="knob" data-knob="${k.id}"><title>Gira la perilla: arrastra en círculo o usa la rueda del mouse</title><circle cx="${f1(cx)}" cy="${f1(cy)}" r="17" fill="#b98d2b" stroke="#6b5014" stroke-width="2"/><circle cx="${f1(cx)}" cy="${f1(cy)}" r="8" fill="#c7c9cc"/><line x1="${f1(cx)}" y1="${f1(cy)}" x2="${f1(cx + 8 * Math.cos(Math.PI * (.75 + 1.5 * k.pos)))}" y2="${f1(cy + 8 * Math.sin(Math.PI * (.75 + 1.5 * k.pos)))}" stroke="#333" stroke-width="2"/></g><text x="${f1(cx + 20)}" y="${f1(cy - 8)}" font-size="11" fill="#222" class="lbl">${esc(k.name)}</text></g>`
   }
   const [a, b] = L, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
   if (k.type === 'res') { const bs = bands(k.r); return `<g class="${cls}" data-id="${k.id}">${lead(a, b)}<g transform="translate(${f1(mx)} ${f1(my)}) rotate(${f1(ang)})"><rect x="-14" y="-5" width="28" height="10" rx="4" fill="#d9c39a" stroke="#9c8660"/>${bs.map((c, i) => `<rect x="${-9 + i * 5}" y="-5" width="3" height="10" fill="${c}"/>`).join('')}<rect x="8" y="-5" width="2.5" height="10" fill="#c9a227"/></g>${Math.abs(a[1] - b[1]) < 2 ? `<text x="${f1(Math.min(a[0], b[0]) - 7)}" y="${f1(my + 3.5)}" font-size="10" text-anchor="end" fill="#222" class="lbl">${esc(k.name)}</text>` : `<text x="${f1(mx)}" y="${f1(my - 9)}" font-size="10" text-anchor="middle" fill="#222" class="lbl">${esc(k.name)}</text>`}</g>` }
@@ -252,7 +256,7 @@ function joinClick(id) {
 export function undo() { if (!A.hist.length) return setStatus('No hay nada que deshacer en esta pestaña.'); A.st = JSON.parse(A.hist.pop()); clearSel(); A.pend = []; $('#split').checked = !!A.st.split; emit('probes'); render(); setStatus('Deshecho.') }
 
 /* ---------- puntero ---------- */
-let drag = null, box = null, pan = null, stroke = null, hd = null, bd = null, noClick = false, spaceDown = false, raf = 0;
+let knob = null, drag = null, box = null, pan = null, stroke = null, hd = null, bd = null, noClick = false, spaceDown = false, raf = 0;
 const touches = new Map(); let pinch = null;
 const eatClick = () => { noClick = true; setTimeout(() => noClick = false, 0) };
 const far = (e, o) => Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > 5;
@@ -276,6 +280,7 @@ function initPointer() {
     }
     if (A.tool !== 'sel') { if (e.pointerType === 'touch' && !e.target.closest('[data-h],[data-board]')) startPan(e); return }
     const hh = e.target.closest('.whandle'); if (hh && A.sel) { hd = { k: A.sel, i: hh.dataset.i, sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: false }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } return }
+    const kn = e.target.closest('.knob'); if (kn) { const k = A.st.comps.find(c => c.id === +kn.dataset.knob); if (k) { const [cx, cy] = potKnob(k); knob = { k, la: Math.atan2(p.y - cy, p.x - cx), acc: 0, p0: k.pos, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId) } catch (_) { } } return }
     const g = e.target.closest('.comp'); if (g) { const k = A.st.comps.find(c => c.id === +g.dataset.id); if (k) drag = { k, g, x0: p.x, y0: p.y, dx: 0, dy: 0, mv: false, id: e.pointerId, sx: e.clientX, sy: e.clientY }; return }
     const bh = e.target.closest('.bhandle'), bn = e.target.closest('.benchbg');
     if (bh || bn) { const o = bh ? A.st.boards.find(b => b.id === bh.dataset.board) : benchOf(A.st); if (o) bd = { o, bench: !bh, x0: o.x, y0: o.y, px: p.x, py: p.y, sx: e.clientX, sy: e.clientY, id: e.pointerId, mv: false }; return }
@@ -285,6 +290,7 @@ function initPointer() {
   svg.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch' && touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomAt(pinch.z * d / pinch.d / A.view.z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); return }
+    if (knob) { const p = wpt(e), [cx, cy] = potKnob(knob.k), a = Math.atan2(p.y - cy, p.x - cx); let d = a - knob.la; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; knob.la = a; knob.acc += d; const v = Math.max(0, Math.min(1, knob.p0 + knob.acc / (1.5 * Math.PI))); knob.acc = (v - knob.p0) * 1.5 * Math.PI; if (!knob.pu && +v.toFixed(3) !== knob.k.pos) { push(); knob.pu = true } setPot(knob.k, v); return }
     if (pan) { if (far(e, pan)) pan.mv = true; A.view.x = pan.x0 + e.clientX - pan.sx; A.view.y = pan.y0 + e.clientY - pan.sy; A.fit = false; applyView(); return }
     if (stroke) { const p = wpt(e), l = stroke.pts.at(-1); if (Math.hypot(p.x - l[0], p.y - l[1]) > 1.5 / A.view.z) { stroke.pts.push([p.x, p.y]); stroke.el.setAttribute('points', stroke.pts.map(q => q.map(f1).join(',')).join(' ')) } return }
     if (hd) {
@@ -310,6 +316,7 @@ function initPointer() {
   });
   const up = e => {
     if (e.pointerType === 'touch') { touches.delete(e.pointerId); if (pinch) { if (touches.size < 2) { pinch = null; eatClick() } return } }
+    if (knob) { knob = null; eatClick(); return }
     if (pan) { const m = pan.mv; pan = null; svg.classList.remove('panning'); if (m) eatClick(); return }
     if (stroke) { const s = stroke; stroke = null; s.el.remove(); finishStroke(s); return }
     if (hd) {
@@ -337,7 +344,7 @@ function initPointer() {
     }
   };
   svg.addEventListener('pointerup', up);
-  svg.addEventListener('pointercancel', e => { touches.delete(e.pointerId); pinch = null; if (box) { box.el?.remove(); box = null } if (stroke) { stroke.el.remove(); stroke = null } if (drag || bd || hd) { drag = bd = hd = null; render() } if (pan) { pan = null; svg.classList.remove('panning') } });
+  svg.addEventListener('pointercancel', e => { knob = null; touches.delete(e.pointerId); pinch = null; if (box) { box.el?.remove(); box = null } if (stroke) { stroke.el.remove(); stroke = null } if (drag || bd || hd) { drag = bd = hd = null; render() } if (pan) { pan = null; svg.classList.remove('panning') } });
   svg.addEventListener('click', e => {
     if (noClick) return; const tool = A.tool, mod = e.shiftKey || e.ctrlKey || e.metaKey;
     if (/^probe/.test(tool)) { const h = e.target.closest('[data-h]'); if (h) setProbe(h.dataset.h); return }
@@ -359,7 +366,7 @@ function initPointer() {
   });
   svg.addEventListener('contextmenu', e => { const hh = e.target.closest('.whandle'); if (hh && A.sel && hh.dataset.i !== 'a' && hh.dataset.i !== 'b') { e.preventDefault(); showHmenu(e, A.sel, hh.dataset.i) } });
   svg.addEventListener('mouseover', e => { const t = e.target.closest('.hole'); world.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); if (!t) return; world.querySelectorAll(`.hole[data-n="${CSS.escape(t.dataset.n)}"]`).forEach(x => x.classList.add('hl')) });
-  svg.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.deltaMode === 1 || Math.abs(e.deltaY) >= 40 && !e.deltaX) zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .0018)), e.clientX, e.clientY); else { A.view.x -= e.deltaX; A.view.y -= e.deltaY; A.fit = false; applyView() } }, { passive: false });
+  svg.addEventListener('wheel', e => { e.preventDefault(); const kn = e.target.closest?.('.knob'); if (kn && A.tool === 'sel') { const k = A.st.comps.find(c => c.id === +kn.dataset.knob); if (k) setPot(k, k.pos + (e.deltaY < 0 ? .02 : -.02)); return } if (e.ctrlKey || e.deltaMode === 1 || Math.abs(e.deltaY) >= 40 && !e.deltaX) zoomAt(Math.exp(-e.deltaY * (e.deltaMode === 1 ? .05 : e.ctrlKey ? .01 : .0018)), e.clientX, e.clientY); else { A.view.x -= e.deltaX; A.view.y -= e.deltaY; A.fit = false; applyView() } }, { passive: false });
   $('#hmenu').addEventListener('click', e => {
     const m = $('#hmenu'), k = A.st.comps.find(x => x.id === +m.dataset.id); m.hidden = true; if (!k || !k.pts) return;
     if (e.target.closest('#hdel')) { push(); k.pts.splice(+m.dataset.i, 1); if (!k.pts.length) delete k.pts; render(); setStatus(`${k.name}: punto quitado.`) }

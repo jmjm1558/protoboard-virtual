@@ -38,6 +38,8 @@ function applyShow() {
   $('#lib').classList.toggle('sheet', narrow()); $('#inst').classList.toggle('sheet', narrow());
   $$('[data-show]').forEach(c => { c.checked = !!prefs.show[c.dataset.show] });
   $('#libtg').classList.toggle('on', sheet.lib); $('#insttg').classList.toggle('on', sheet.inst);
+  // en pantalla ancha, si la biblioteca o los instrumentos están escondidos, su botón queda en la barra para volver a abrirlos
+  $('#libtg').classList.toggle('showd', !narrow() && !vis('lib')); $('#insttg').classList.toggle('showd', !narrow() && !vis('inst'));
   $('#bottom').classList.toggle('col', prefs.bcol); $('#bottom').style.setProperty('--bh', prefs.bh + 'px');
   placePanels(); emit('layout')
 }
